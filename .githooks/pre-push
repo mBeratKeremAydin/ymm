@@ -1,0 +1,3 @@
+#!/bin/sh
+# Denetim geçmeden hiçbir şey herkese açık depoya gönderilmez.
+node araclar/denetle.mjs || exit 1

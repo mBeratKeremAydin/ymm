@@ -1,0 +1,11 @@
+node_modules
+dist
+test-results
+playwright-report
+.env*
+supabase/.temp
+supabase/.branches
+# Yalnız bu bilgisayarda duran dosyalar
+yerel/
+*.log
+testler/.derleme

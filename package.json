@@ -1,0 +1,36 @@
+{
+  "name": "ymm-calisma",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "gelistir": "vite",
+    "derle": "tsc --noEmit && vite build",
+    "onizle": "vite preview --port 4173 --strictPort",
+    "birim": "vitest run",
+    "tarayici": "playwright test",
+    "denetle": "node araclar/denetle.mjs",
+    "test": "npm run denetle && npm run birim && npm run derle && npm run tarayici"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "workbox-precaching": "^7.4.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "web-push": "^4.0.0",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
+  }
+}
