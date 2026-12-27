@@ -32,7 +32,7 @@ for (const [baslik, rol] of [['Amcanın hesabı', 'calisan'], ['Senin hesabın',
     continue
   }
   console.log(`\n${baslik}`)
-  const giris = await sor('  Kullanıcı adı: ', (c) => adUygun(c) && !acilan.includes(adSade(c)), '  En az 6 karakter olsun, içinde harf ve rakam bulunsun. İki hesabınki farklı olsun.')
+  const giris = await sor('  Kullanıcı adı: ', (c) => adUygun(c) && !acilan.includes(adSade(c)), '  En az 6 harf olsun. İki hesabınki farklı olsun.')
   const ad = await sor('  Ekranda görünecek ad: ', (c) => c.length > 0 && c.length <= 40, '  Bir ad yaz, en çok 40 karakter.')
   acilan.push(adSade(giris))
   if (DENE) {

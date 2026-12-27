@@ -7,5 +7,5 @@ it('kullanıcı adı: yazım farkı aynı hesaba girer, başka ad başka hesapt�
   expect((await girisBilgisi('isik1235')).email).not.toBe(a.email)
   expect(a.email).toMatch(/^[0-9a-f]{32}@ymm\.invalid$/)
   expect(a.password).toHaveLength(64)
-  expect(['isik', 'isikisik', '123456', 'ab 12', 'isik12'].map(adUygun)).toEqual([false, false, false, false, true])
+  expect(['isik', 'a b c d e', 'Işık Ağacı'].map(adUygun)).toEqual([false, false, true])
 })

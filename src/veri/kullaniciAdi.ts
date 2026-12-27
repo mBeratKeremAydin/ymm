@@ -5,7 +5,7 @@ import { sade } from './sade.ts'
 
 /** Büyük-küçük harf, Türkçe harf, boşluk ve noktalama fark etmez. */
 export const adSade = (ad: string) => sade(ad.normalize('NFKC')).replace(/ /g, '')
-export const adUygun = (ad: string) => adSade(ad).length >= 6 && /\d/.test(adSade(ad)) && /[a-z]/.test(adSade(ad))
+export const adUygun = (ad: string) => adSade(ad).length >= 6
 
 const ozet = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
