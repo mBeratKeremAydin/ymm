@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import type { Gun } from '../veri/icerik'
 import { useKayitlar } from '../veri/kayit'
-import { ayAdi, gunEkle, gunFarki, kapsar, kisaTarih } from '../veri/takvim'
+import { ayAdi, gunEkle, gunFarki, kisaTarih } from '../veri/takvim'
+import { gundekiler } from '../veri/plan'
 import { gunYolu } from '../yol'
 import { GunListesi } from './Bugun'
+import { Degisiklikler } from './Duzenle'
 import { gunBasligi, gunIsareti, gunRengi, HAL, useOrtam } from './ortak'
 
 const HAFTA = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
@@ -24,8 +26,8 @@ function Ay({ ay, gunler }: { ay: string; gunler: Gun[] }) {
       <div className="takvim">
         {HAFTA.map((h) => <span key={h} className="hafta">{h}</span>)}
         {kutular.map((t, i) => {
-          // Hafta sonu tekrarı yalnız cumartesi gösterilir.
-          const g = gunler.find((x) => (x.tur === 'tatil' ? kapsar(x, t) : x.tarih === t))
+          // Hafta sonu tekrarı yalnız cumartesi gösterilir. Aynı güne düşen ders önde gelir.
+          const g = gundekiler(gunler, t).find((x) => x.tur === 'tatil' || x.tarih === t)
           const stil = i === 0 ? { gridColumnStart: haftaGunu(t) + 1 } : undefined
           const sinif = t === tarih ? 'simdi' : ''
           const no = Number(t.slice(8))
@@ -33,7 +35,7 @@ function Ay({ ay, gunler }: { ay: string; gunler: Gun[] }) {
           const kisa = g.tur === 'haftasonu' ? 'Tekrar' : g.ders.length > 1 ? 'Hepsi' : g.ders[0] && icerik.program.dersler[g.ders[0]]!.kisa
           const isaret = gunIsareti(g, kayitlar, tarih)
           return (
-            <a key={t} href={gunYolu(t)} className={`${sinif} ${g.tur}`} aria-label={`${kisaTarih(t)}, ${gunBasligi(icerik, g)}${isaret ? `, ${isaret.ad}` : ''}`} style={{ ...stil, ['--ders' as string]: gunRengi(icerik, g) }}>
+            <a key={t} href={gunYolu(g.id)} className={`${sinif} ${g.tur}`} aria-label={`${kisaTarih(t)}, ${gunBasligi(icerik, g)}${isaret ? `, ${isaret.ad}` : ''}`} style={{ ...stil, ['--ders' as string]: gunRengi(icerik, g) }}>
               {no}{isaret && ` ${isaret.isaret}`}
               <small>{kisa}</small>
             </a>
@@ -46,7 +48,7 @@ function Ay({ ay, gunler }: { ay: string; gunler: Gun[] }) {
 
 export function Plan() {
   const { icerik } = useOrtam()
-  const [gorunum, setGorunum] = useState<'takvim' | 'liste'>('takvim')
+  const [gorunum, setGorunum] = useState<'takvim' | 'liste' | 'degisiklik'>('takvim')
   const [ders, setDers] = useState('')
   const aylar = [...new Set(icerik.gunler.map((g) => g.tarih.slice(0, 7)))]
   const suzulen = icerik.gunler.filter((g) => !ders || g.ders.includes(ders))
@@ -57,17 +59,19 @@ export function Plan() {
         <div role="group" aria-label="Görünüm">
           <button aria-pressed={gorunum === 'takvim'} onClick={() => setGorunum('takvim')}>Takvim</button>
           <button aria-pressed={gorunum === 'liste'} onClick={() => setGorunum('liste')}>Liste</button>
+          <button aria-pressed={gorunum === 'degisiklik'} onClick={() => setGorunum('degisiklik')}>Değişiklikler</button>
         </div>
-        <label>
+        {gorunum !== 'degisiklik' && <label>
           <span>Ders</span>
           <select value={ders} onChange={(e) => setDers(e.target.value)}>
             <option value="">Hepsi</option>
             {Object.entries(icerik.program.dersler).map(([k, d]) => <option key={k} value={k}>{d.kisa}</option>)}
           </select>
-        </label>
+        </label>}
       </div>
       {gorunum === 'takvim' && <p className="soluk">{Object.values(HAL).map((h) => `${h.isaret} ${h.ad}`).join('   ')}</p>}
-      {aylar.map((ay) => {
+      {gorunum === 'degisiklik' && <Degisiklikler />}
+      {gorunum !== 'degisiklik' && aylar.map((ay) => {
         const g = suzulen.filter((x) => x.tarih.startsWith(ay) || (x.tur === 'tatil' && x.bitis?.startsWith(ay)))
         if (gorunum === 'takvim') return <Ay key={ay} ay={ay} gunler={g} />
         return g.length > 0 && (

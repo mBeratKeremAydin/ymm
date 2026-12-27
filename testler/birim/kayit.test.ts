@@ -12,7 +12,7 @@ describe('kayıt', () => {
     expect(birlestir(e, [s('a', false, '2026-12-28T13:00:01+03:00')]).a!.deger.t).toBe(false)
   })
   it('günün hâli', () => {
-    const g = { tarih: '2026-12-28', tur: 'konu', konular: [{ kod: 'A1', baslik: 'x', bolum: 'ilk' }], sorular: [], kurs_sorulari: [] } as unknown as Gun
+    const g = { id: '2026-12-28', tarih: '2026-12-28', tur: 'konu', konular: [{ kod: 'A1', baslik: 'x', bolum: 'ilk' }], sorular: [], kurs_sorulari: [] } as unknown as Gun
     expect(adimlar(g).map((a) => a.anahtar)).toEqual(['adim:2026-12-28:A1', 'adim:2026-12-28:rapor'])
     const k: Kayitlar = { satir: {}, bekleyen: {}, kisiler: {} }
     expect(gunHali(g, k)).toBe('bos')

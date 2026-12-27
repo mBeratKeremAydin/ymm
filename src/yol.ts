@@ -26,4 +26,8 @@ export function useKonum(ham: string) {
 }
 
 export const gunYolu = (t: string) => `#/gun/${t}`
-export const dosyaYolu = (t: string, no: number, sayfa = 1) => `#/gun/${t}/dosya/${no}${sayfa > 1 ? `?s=${sayfa}` : ''}`
+/** Dosya başka günün paketindeyse `sayfaGunu` geri dönülecek günü taşır. */
+export function dosyaYolu(gun: string, no: number, sayfa = 1, sayfaGunu = gun) {
+  const s = [sayfa > 1 && `s=${sayfa}`, sayfaGunu !== gun && `g=${sayfaGunu}`].filter(Boolean).join('&')
+  return `#/gun/${gun}/dosya/${no}${s && `?${s}`}`
+}

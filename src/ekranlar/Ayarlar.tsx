@@ -1,13 +1,22 @@
 import { SURUM } from '../ayar'
+import { kayitYaz, useKayitlar } from '../veri/kayit'
+import { genelSaat, saatYazisi } from '../veri/plan'
+import { SaatSec } from './Duzenle'
 import { Bildirimler, CihazaKur } from './Kurulum'
 import { useOrtam } from './ortak'
 
 export function Ayarlar({ cik }: { cik: () => void }) {
   const { uye } = useOrtam()
+  const genel = genelSaat(useKayitlar())
   return (
     <div className="dar">
       <h1>Ayarlar</h1>
       <CihazaKur />
+      <section aria-labelledby="saat">
+        <h2 id="saat">Ders saati</h2>
+        <p>Bütün günler için geçerli. Tek günün saati o günün içinden değişir.</p>
+        <SaatSec key={saatYazisi(genel)} saat={genel} dugme="Ders saatini kaydet" kaydet={(s) => kayitYaz('ayar:saat', { ...s })} />
+      </section>
       <Bildirimler />
       <section aria-labelledby="hesap">
         <h2 id="hesap">Hesap</h2>

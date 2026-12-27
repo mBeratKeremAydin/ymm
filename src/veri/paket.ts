@@ -20,12 +20,16 @@ export const paketleriSil = () => caches.delete(ALAN).catch(() => false)
 
 export const dosyaAdi = (gun: string, d: GunDosya) => `${gun} - ${d.no} ${d.ad}.pdf`
 
+/** Günün kendi dosyaları ve başka günden alınan konuların dosyaları. */
+export const paketler = (g: Gun) => [{ gun: g.id, dosyalar: g.dosyalar }, ...(g.ek_dosyalar ?? [])]
+
 export async function gunuHazirla(g: Gun, ilerle: (n: number) => void): Promise<File[]> {
   const s: File[] = []
-  for (const d of g.dosyalar) {
-    s.push(new File([await dosyaGetir(g.tarih, d)], dosyaAdi(g.tarih, d), { type: 'application/pdf' }))
-    ilerle(s.length)
-  }
+  for (const { gun, dosyalar } of paketler(g))
+    for (const d of dosyalar) {
+      s.push(new File([await dosyaGetir(gun, d)], dosyaAdi(gun, d), { type: 'application/pdf' }))
+      ilerle(s.length)
+    }
   return s
 }
 

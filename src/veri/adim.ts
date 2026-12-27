@@ -6,11 +6,11 @@ export type GunHali = 'bos' | 'yarim' | 'tamam'
 
 /** Günün yapılacakları, o günün içeriğinden çıkar. */
 export function adimlar(g: Gun): Adim[] {
-  const a = (id: string, ad: string) => ({ anahtar: `adim:${g.tarih}:${id}`, ad })
-  if (g.tur === 'tatil') return []
+  const a = (id: string, ad: string, gun = g.id) => ({ anahtar: `adim:${gun}:${id}`, ad })
+  if (g.tur === 'tatil' || !g.konular.length) return []
   if (g.tur === 'haftasonu') return [a('tekrar', 'Hafta tekrarı')]
   return [
-    ...g.konular.map((k) => a(k.kod, `${k.kod} ${k.baslik}${k.bolum === 'ilk' ? ' (ilk bölüm)' : k.bolum === 'devam' ? ' (devamı)' : ''}`)),
+    ...g.konular.map((k) => a(k.kod, `${k.kod} ${k.baslik}${k.bolum === 'ilk' ? ' (ilk bölüm)' : k.bolum === 'devam' ? ' (devamı)' : ''}`, k.kaynak)),
     ...(g.sorular.length + g.kurs_sorulari.length ? [a('soru', 'Çıkmış sorular')] : []),
     a('rapor', 'Gün sonu raporu alındı'),
   ]

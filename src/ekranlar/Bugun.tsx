@@ -3,6 +3,8 @@ import type { Gun } from '../veri/icerik'
 import { useKayitlar } from '../veri/kayit'
 import { durumBul, kapsar, kisaTarih, neZaman, uzunTarih } from '../veri/takvim'
 import { gunYolu } from '../yol'
+import { saatYazisi } from '../veri/plan'
+import { Duzenle } from './Duzenle'
 import { GunIcerigi } from './GunIcerigi'
 import { gunBasligi, gunIsareti, gunRengi, TUR_ADI, useOrtam } from './ortak'
 
@@ -13,7 +15,7 @@ export function GunBandi({ gun, ust, children }: { gun: Gun; ust: string; childr
       <p>{ust}</p>
       <h1>{gunBasligi(icerik, gun)}</h1>
       {gun.baslik && <p>{gun.baslik}</p>}
-      {(gun.tur === 'konu' || gun.tur === 'kamp') && <p>10.00 – 16.00{gun.tur === 'kamp' && ` · Kamp, ${gun.tur_no}. tur`}</p>}
+      {(gun.tur === 'konu' || gun.tur === 'kamp') && <p>{saatYazisi(gun.saat!)}{gun.tur === 'kamp' && ` · Kamp, ${gun.tur_no}. tur`}</p>}
       {children}
     </div>
   )
@@ -21,9 +23,9 @@ export function GunBandi({ gun, ust, children }: { gun: Gun; ust: string; childr
 
 export function Bugun() {
   const { icerik, tarih } = useOrtam()
-  const { bugun, siradaki, sinavaKalan } = durumBul(icerik, tarih)
+  const { bugun, ayrica, siradaki, sinavaKalan } = durumBul(icerik, tarih)
   const calisma = bugun && bugun.tur !== 'tatil'
-  const sonraki = icerik.gunler.filter((g) => g.tarih > tarih && !(bugun && kapsar(g, tarih))).slice(0, 4)
+  const sonraki = icerik.gunler.filter((g) => g.tarih > tarih && !kapsar(g, tarih)).slice(0, 4)
 
   return (
     <>
@@ -34,6 +36,13 @@ export function Bugun() {
       {calisma ? (
         <>
           <GunBandi gun={bugun} ust={bugun.tur === 'haftasonu' ? 'Bu hafta sonu, isteğe bağlı' : 'Bugün'} />
+          <Duzenle gun={bugun} />
+          {ayrica.length > 0 && (
+            <section aria-labelledby="ayrica">
+              <h2 id="ayrica">Bugün ayrıca</h2>
+              <GunListesi gunler={ayrica} />
+            </section>
+          )}
           <GunIcerigi gun={bugun} />
         </>
       ) : (
@@ -48,7 +57,7 @@ export function Bugun() {
                   <li key={k.kod}>{k.kod} {k.baslik}</li>
                 ))}
               </ul>
-              <a className="dugme" href={gunYolu(siradaki.tarih)}>Güne bak</a>
+              <a className="dugme" href={gunYolu(siradaki.id)}>Güne bak</a>
             </GunBandi>
           )}
         </>
@@ -83,8 +92,8 @@ export function GunListesi({ gunler }: { gunler: Gun[] }) {
           </>
         )
         return (
-          <li key={g.tarih} data-tarih={g.tarih} className={kapsar(g, tarih) ? 'simdi' : (g.bitis ?? g.tarih) < tarih ? 'gecti' : ''}>
-            {g.tur === 'tatil' ? <div>{ic}</div> : <a href={gunYolu(g.tarih)}>{ic}</a>}
+          <li key={g.id} data-tarih={g.tarih} className={kapsar(g, tarih) ? 'simdi' : (g.bitis ?? g.tarih) < tarih ? 'gecti' : ''}>
+            {g.tur === 'tatil' ? <div>{ic}</div> : <a href={gunYolu(g.id)}>{ic}</a>}
           </li>
         )
       })}

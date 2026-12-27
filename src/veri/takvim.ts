@@ -15,6 +15,7 @@ const bicim = (secenek: Intl.DateTimeFormatOptions) => {
 }
 export const uzunTarih = bicim({ day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' })
 export const kisaTarih = bicim({ day: 'numeric', month: 'long', weekday: 'long' })
+export const gunAdi = bicim({ weekday: 'long' })
 export const gunAy = bicim({ day: 'numeric', month: 'long' })
 export const ayAdi = bicim({ month: 'long', year: 'numeric' })
 
@@ -23,6 +24,8 @@ export const kapsar = (g: Gun, t: string) => t >= g.tarih && t <= (g.bitis ?? g.
 export interface Durum {
   /** Bugüne denk gelen kayıt (tatil ve hafta sonu dahil). */
   bugun?: Gun
+  /** Aynı güne düşen diğerleri, örneğin hafta sonuna taşınmış dersin yanındaki tekrar. */
+  ayrica: Gun[]
   /** Bugünden sonraki ilk zorunlu çalışma günü. */
   siradaki?: Gun
   sinavaKalan: number
@@ -31,8 +34,10 @@ export interface Durum {
 const ILK_SINAV_FARKI = 1 // Sınavlar programın son gününün ertesi günü başlıyor.
 
 export function durumBul(i: Icerik, tarih: string): Durum {
+  const [bugun, ...ayrica] = i.gunler.filter((g) => kapsar(g, tarih)).sort((a, b) => Number(a.tur === 'haftasonu') - Number(b.tur === 'haftasonu'))
   return {
-    bugun: i.gunler.find((g) => kapsar(g, tarih)),
+    bugun,
+    ayrica,
     siradaki: i.gunler.find((g) => g.tarih > tarih && (g.tur === 'konu' || g.tur === 'kamp')),
     sinavaKalan: gunFarki(tarih, gunEkle(i.program.bitis, ILK_SINAV_FARKI)),
   }

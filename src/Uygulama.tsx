@@ -11,8 +11,9 @@ import { uyeyiGetir, vt, type Uye } from './veri/baglanti'
 import { bildirimiKapat, bildirimiTazele } from './veri/bildirim'
 import { depoBosalt, depoOku, depoYaz } from './veri/depo'
 import { icerikGuncelle, saklananIcerik, type Icerik } from './veri/icerik'
-import { bekleyenVar, gonder, kayitBaslat } from './veri/kayit'
+import { bekleyenVar, gonder, kayitBaslat, useKayitlar } from './veri/kayit'
 import { paketleriSil } from './veri/paket'
+import { genelSaat, islemler, planUygula, type Islem, type Saat } from './veri/plan'
 import { bugunTarih } from './veri/takvim'
 import { useKonum, useYol } from './yol'
 
@@ -116,7 +117,14 @@ export function Uygulama() {
     location.reload()
   }, [])
 
-  const ortam = useMemo(() => (hal.ad === 'ici' ? { icerik: hal.icerik, uye: hal.uye, tarih } : null), [hal, tarih])
+  // Plan yalnız düzenleme ya da saat değişince yeniden hesaplanır, her işarette değil.
+  const kayitlar = useKayitlar()
+  const duzen = JSON.stringify([islemler(kayitlar), genelSaat(kayitlar)])
+  const ortam = useMemo(() => {
+    if (hal.ad !== 'ici') return null
+    const [liste, saat] = JSON.parse(duzen) as [Islem[], Saat]
+    return { asil: hal.icerik, icerik: planUygula(hal.icerik, liste, saat), uye: hal.uye, tarih }
+  }, [hal, tarih, duzen])
   useKonum(yol.ham)
 
   if (!ortam)
@@ -151,7 +159,7 @@ export function Uygulama() {
     return (
       <OrtamBaglami value={ortam}>
         <Suspense fallback={<p role="status" className="bekle">Dosya açılıyor…</p>}>
-          <Dosya key={`${b}/${no}`} gunTarihi={b} no={Number(no)} sayfa={Number(yol.sorgu.get('s')) || 1} />
+          <Dosya key={`${b}/${no}`} gunTarihi={b} no={Number(no)} sayfa={Number(yol.sorgu.get('s')) || 1} donus={yol.sorgu.get('g') ?? b} />
         </Suspense>
       </OrtamBaglami>
     )

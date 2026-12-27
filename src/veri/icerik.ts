@@ -3,14 +3,18 @@ import { depoOku, depoYaz } from './depo'
 
 export type DersKodu = string
 export interface Ders { ad: string; kisa: string; renk: string }
-export interface GunKonu { kod: string; baslik: string; bolum: 'tam' | 'ilk' | 'devam' | 'tekrar' | 'kamp'; net_saat?: number; diger_gun?: string[] }
+export interface GunKonu { kod: string; baslik: string; bolum: 'tam' | 'ilk' | 'devam' | 'tekrar' | 'kamp'; net_saat?: number; diger_gun?: string[]; /** Konunun dosyalarının bulunduğu gün */ kaynak?: string }
 export interface GunDosya { no: number; ad: string; sayfa: number; boyut: number }
-export interface Bag { konu: string; dosya: number; sayfa: number }
+export interface Bag { konu: string; dosya: number; sayfa: number; /** Başka günden gelen konunun dosya günü */ gun?: string }
 export interface Kaynak extends Bag { tur: string; ad: string; kaynak: string; aralik: string }
 export interface SoruBag extends Bag { id: string }
 export interface KursSoruBag extends Bag { no: string }
 export interface Gun {
+  /** Asıl plandaki tarih; gün taşınsa da değişmez. */
+  id: string
   tarih: string
+  saat?: { bas: string; bit: string }
+  ek_dosyalar?: { gun: string; dosyalar: GunDosya[] }[]
   bitis?: string
   tur: 'konu' | 'haftasonu' | 'kamp' | 'tatil'
   gun: string
@@ -55,7 +59,7 @@ async function indir(surum: string): Promise<Icerik> {
   ])
   const hata = g.error ?? k.error ?? p.error
   if (hata) throw hata
-  const gunler = (g.data as Satir[]).map((s): Gun => ({ ...bos, ...(s.veri as object) }) as unknown as Gun)
+  const gunler = (g.data as Satir[]).map((s): Gun => ({ ...bos, ...(s.veri as { tarih: string }), id: (s.veri as { tarih: string }).tarih }) as unknown as Gun)
   if (!gunler.length) throw new Error('içerik boş')
   return {
     surum,

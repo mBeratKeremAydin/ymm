@@ -24,7 +24,7 @@ test('bugünün dersi açılışta önde', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Birinci Ders' })).toBeInViewport()
   await expect(page.getByText('28 Aralık 2026 Pazartesi')).toBeVisible()
   await expect(page.getByText('Sınava 103 gün')).toBeVisible()
-  await page.getByText('İlk konu').first().click()
+  await page.locator('.konu > summary').first().click()
   await tasmaz(page)
 })
 

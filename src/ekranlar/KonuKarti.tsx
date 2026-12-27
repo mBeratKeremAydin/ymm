@@ -20,7 +20,7 @@ function Liste({ baslik, satirlar }: { baslik: string; satirlar: string[] }) {
 
 export function KonuKarti({ gun, sira, konu, acik }: { gun: Gun; sira: GunKonu; konu?: Konu; acik: boolean }) {
   const o = konu?.on_bilgi
-  const kaynaklar = gun.kaynaklar.filter((k) => k.konu === sira.kod)
+  const kaynaklar = gun.kaynaklar.filter((k) => k.konu === sira.kod && (k.gun ?? gun.id) === sira.kaynak)
   const ek = [
     BOLUM[sira.bolum],
     sira.net_saat ? saatYaz(sira.net_saat) : '',
@@ -56,7 +56,7 @@ export function KonuKarti({ gun, sira, konu, acik }: { gun: Gun; sira: GunKonu; 
               <ul className="baglar">
                 {kaynaklar.map((k) => (
                   <li key={`${k.dosya}-${k.sayfa}-${k.ad}`}>
-                    <a href={dosyaYolu(gun.tarih, k.dosya, k.sayfa)}>
+                    <a href={dosyaYolu(sira.kaynak!, k.dosya, k.sayfa, gun.id)}>
                       {k.ad} <small>dosya {k.dosya}, sayfa {k.sayfa}</small>
                     </a>
                   </li>

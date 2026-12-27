@@ -86,7 +86,7 @@ function NotYaz({ anahtar }: { anahtar: string }) {
 export function Notlar({ gun }: { gun: Gun }) {
   const { uye } = useOrtam()
   const k = useKayitlar()
-  const onek = `not:${gun.tarih}:`
+  const onek = `not:${gun.id}:`
   const benim = onek + uye.kullanici
   const diger = Object.values(k.satir).filter((s) => s.anahtar.startsWith(onek) && s.anahtar !== benim && s.deger.m)
   return (

@@ -74,9 +74,9 @@ function Sayfa({ pdf, no, oran, genislik }: { pdf: PDFDocumentProxy; no: number;
   )
 }
 
-export function Dosya({ gunTarihi, no, sayfa }: { gunTarihi: string; no: number; sayfa: number }) {
-  const { icerik } = useOrtam()
-  const gun = icerik.gunler.find((g) => g.tarih === gunTarihi)
+export function Dosya({ gunTarihi, no, sayfa, donus }: { gunTarihi: string; no: number; sayfa: number; donus: string }) {
+  const { asil } = useOrtam()
+  const gun = asil.gunler.find((g) => g.id === gunTarihi)
   const d = gun?.dosyalar.find((x) => x.no === no)
   const [belge, setBelge] = useState<Belge>()
   const [hata, setHata] = useState('')
@@ -131,11 +131,11 @@ export function Dosya({ gunTarihi, no, sayfa }: { gunTarihi: string; no: number;
     if (s >= 0) setSimdi(s + 1)
   }
 
-  if (!d) return <p role="alert">Bu dosya bulunamadı. <a href={gunYolu(gunTarihi)}>Güne dön</a></p>
+  if (!d) return <p role="alert">Bu dosya bulunamadı. <a href={gunYolu(donus)}>Güne dön</a></p>
   return (
     <div className="okuyucu">
       <div className="okuyucu-ust">
-        <a href={gunYolu(gunTarihi)} aria-label="Güne dön">←</a>
+        <a href={gunYolu(donus)} aria-label="Güne dön">←</a>
         <strong>{d.ad}</strong>
         <span className="sayfa-no" aria-live="polite">{simdi}/{d.sayfa}</span>
         <button aria-label="Küçült" disabled={yakinlik <= 1} onClick={() => setYakinlik((y) => Math.max(1, y - 0.5))}>−</button>
