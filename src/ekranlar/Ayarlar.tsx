@@ -4,6 +4,7 @@ import { genelSaat, saatYazisi } from '../veri/plan'
 import { SaatSec } from './Duzenle'
 import { Internetsiz, Yedek } from './Internetsiz'
 import { Bildirimler, CihazaKur } from './Kurulum'
+import { OnemliTarihler } from './Tarihler'
 import { useOrtam } from './ortak'
 
 export function Ayarlar({ cik }: { cik: () => void }) {
@@ -19,6 +20,7 @@ export function Ayarlar({ cik }: { cik: () => void }) {
         <SaatSec key={saatYazisi(genel)} saat={genel} dugme="Ders saatini kaydet" kaydet={(s) => kayitYaz('ayar:saat', { ...s })} />
       </section>
       <Bildirimler />
+      <OnemliTarihler />
       <Internetsiz />
       <Yedek />
       <section aria-labelledby="hesap">

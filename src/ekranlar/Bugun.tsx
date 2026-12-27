@@ -7,6 +7,7 @@ import { raporlar } from '../veri/rapor'
 import { saatYazisi } from '../veri/plan'
 import { Duzenle } from './Duzenle'
 import { KacanGun } from './KacanGun'
+import { TarihUyarisi } from './Tarihler'
 import { Sayac } from './Sayac'
 import { GunIcerigi } from './GunIcerigi'
 import { gunBasligi, gunIsareti, gunRengi, TUR_ADI, useOrtam } from './ortak'
@@ -36,6 +37,7 @@ export function Bugun() {
         <span>{uzunTarih(tarih)}</span>
         {sinavaKalan > 0 && <span>Sınava <strong>{sinavaKalan}</strong> gün</span>}
       </div>
+      <TarihUyarisi />
       <KacanGun />
       {calisma ? (
         <>

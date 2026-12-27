@@ -75,7 +75,7 @@ async function zamanlayiciTuru(): Promise<number> {
         al(yonetici.from('uyeler').select('kullanici, ad, rol')),
         // Raporun içi uzun olabilir, yalnız gereken iki alan alınır.
         al(yonetici.from('kayit').select('anahtar, kullanici, zaman, kim:deger->kim, sil:deger->sil').like('anahtar', 'rapor:%')),
-        ...['plan:%', 'ayar:%', 'tekrar:%', 'adim:%:rapor', 'adim:%:tekrar'].map(kayit),
+        ...['plan:%', 'ayar:%', 'tekrar:%', 'tarih:%', 'adim:%:rapor', 'adim:%:tekrar'].map(kayit),
       ])
       const bos = { dosyalar: [], kaynaklar: [], sorular: [], kurs_sorulari: [] }
       const satirlar = [...kayitlar.flat(), ...raporlar.map(({ kim, sil, ...r }) => ({ ...r, deger: { kim, sil } }))] as Satir[]

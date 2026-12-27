@@ -4,10 +4,11 @@ import type { BildirimIcerik } from './bildirimIcerik'
 import type { Gun, Icerik } from './icerik'
 import { degerOku, type Kayitlar } from './kayitTemel'
 import { genelSaat, islemler, planUygula, saatYazisi } from './plan'
+import { acikTarihler, kalanYazisi } from './tarihler'
 import { bugunTarih, kapsar, kisaTarih } from './takvim'
 
-export type BildirimTuru = 'ders' | 'rapor' | 'tekrar' | 'haber'
-export const TURLER: Record<'calisan' | 'takipci', BildirimTuru[]> = { calisan: ['ders', 'rapor', 'tekrar'], takipci: ['haber'] }
+export type BildirimTuru = 'ders' | 'rapor' | 'tekrar' | 'haber' | 'tarih'
+export const TURLER: Record<'calisan' | 'takipci', BildirimTuru[]> = { calisan: ['ders', 'rapor', 'tekrar', 'tarih'], takipci: ['haber', 'tarih'] }
 
 export const bildirimAyari = (kullanici: string) => `ayar:bildirim:${kullanici}`
 /** Kapatılmadıkça açıktır. */
@@ -38,6 +39,9 @@ export interface Hatirlatma {
 }
 
 const trSaat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+/** Önemli tarihler dersten önce, sabah 9'da; telefon kapalıysa akşama kadar beklenir. */
+const TARIH_BAS = 9 * 60
+const TARIH_BIT = 21 * 60
 const HABER_OMRU = 86_400_000
 
 export function gonderilecekler(asil: Icerik, k: Kayitlar, kisiler: Kisi[], simdi: Date): Hatirlatma[] {
@@ -70,6 +74,11 @@ export function gonderilecekler(asil: Icerik, k: Kayitlar, kisiler: Kisi[], simd
     if (an >= d.rapor && an < d.rapor + UC_SAAT && !yapildi(k, `adim:${g.id}:rapor`) && !raporlar.some(([a]) => a.startsWith(`rapor:${g.id}:`)))
       ekle('calisan', 'rapor', id, (d.rapor + UC_SAAT - an) * 60, { baslik: 'Gün sonu raporunu yükle', metin: `${kisa(g)}. Raporu Gemini’den al, bu güne yükle.`, adres })
   }
+
+  if (an >= TARIH_BAS && an < TARIH_BIT)
+    for (const rol of ['calisan', 'takipci'] as const)
+      for (const t of acikTarihler(k, rol, bugun))
+        if (t.bildir.includes(bugun)) ekle(rol, 'tarih', `${t.id}:${bugun}`, (TARIH_BIT - an) * 60, { baslik: t.ad, metin: `${kalanYazisi(t, bugun)} ${t.aciklama}`.trim(), adres: '#/' })
 
   for (const [a, s] of raporlar) {
     const yas = simdi.getTime() - Date.parse(s.zaman)

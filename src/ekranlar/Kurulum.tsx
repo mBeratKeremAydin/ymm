@@ -49,6 +49,7 @@ function Turler() {
     rapor: `Rapor hatırlatması, rapor yüklenmediyse ${s.rapor}`,
     tekrar: `Genel tekrar sorusu, cumartesi ${s.ders}`,
     haber: 'Gün sonu raporu yüklenince haber',
+    tarih: 'Önemli tarihler, günü gelince 09.00',
   }
   return (
     <ul className="adimlar">

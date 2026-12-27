@@ -60,6 +60,17 @@ describe('hatırlatma saatleri', () => {
     expect([bak('2026-12-28', '09:30', k), bak('2026-12-28', '16:30', k)]).toEqual([[], [R]])
     expect(bak('2027-04-09', '09:30')).toEqual(['a ders:2027-04-09:2027-04-09'])
   })
+  it('önemli tarihler: günü ve saati gelince ilgili kişiye, yapıldı denince susar', () => {
+    const B = (t: string) => [`a tarih:basvuru:${t}`, `t tarih:basvuru:${t}`]
+    const p = ['08:59', '09:00', '20:59', '21:00'].map((s) => bak('2027-01-18', s))
+    expect(p).toEqual([[], B('2027-01-18'), B('2027-01-18'), []])
+    expect([bak('2027-01-17', '09:00'), bak('2027-01-19', '09:00'), bak('2027-02-11', '09:00')]).toEqual([[], [], []])
+    for (const t of ['2027-02-01', '2027-02-08', '2027-02-10']) expect(bak(t, '09:00')).toEqual(B(t))
+    expect(bak('2027-02-10', '09:00', kayit({ 'tarih:basvuru': { t: true } }))).toEqual([])
+    expect(bak('2027-01-04', '09:00')).toEqual(['t tarih:tutarlar:2027-01-04'])
+    expect(bak('2027-02-10', '09:00', kayit({ 'ayar:bildirim:a': { tarih: false } }))).toEqual(['t tarih:basvuru:2027-02-10'])
+    expect(gonderilecekler(asil, kayit(), [A], new Date('2027-02-10T06:00:00Z'))[0]!.icerik.metin).toMatch(/^Bugün son gün\. /)
+  })
   it('bilgisayarın saat dilimi sonucu değiştirmez', () => {
     expect(gonderilecekler(asil, kayit(), [A], new Date('2026-12-28T06:30:00Z'))[0]).toMatchObject({ omur: 1800, icerik: { baslik: 'Bugünkü ders: A dersi', metin: '10.00 – 16.00. A1 Bir', adres: '#/gun/2026-12-28' } })
   })
