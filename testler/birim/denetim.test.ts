@@ -16,9 +16,10 @@ describe('denetim', () => {
     expect(d.metinSorunlari(jwt('anon') + ' sb_publishable_abcdefghijkl')).toHaveLength(0)
   })
   it('ders metnini büyük küçük harf ve noktalama farkına rağmen bulur', () => {
-    const kume = d.parcaKumesi(['Bir iki üç dört beş altı yedi sekiz dokuz.'])
+    const kume = d.parcaKumesi(['Bir iki üç dört beş altı yedi sekiz dokuz.', '1 2 3 4 5 6 7 8'])
     expect(d.parcaBul(d.kelimeler('const x = "İKİ ÜÇ, dört beş; altı yedi SEKİZ"'), kume)).toBeTruthy()
     expect(d.parcaBul(d.kelimeler('iki üç dört beş altı yedi'), kume)).toBeNull()
+    expect(d.parcaBul(d.kelimeler('1 2 3 4 5 6 7 8'), kume)).toBeNull()
   })
   it('yasak adı yalnız tam kelime olarak arar', () => {
     expect(d.yasakBul(d.kelimeler('Kale Kursu notu'), ['kale'])).toBe(true)

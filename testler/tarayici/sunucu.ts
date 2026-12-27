@@ -5,7 +5,7 @@ import { extname, join } from 'node:path'
 import { DERLEME } from './hazirla'
 
 const TUR: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
 }
 
 /** Siteyi /ymm/ altında yayınlar; `surum` değişince yeni sürüm çıkmış gibi olur. */

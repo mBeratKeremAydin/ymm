@@ -65,7 +65,13 @@ export async function bildirimiAc(): Promise<void> {
 
 /** Her açılışta çağrılır: cihazın aboneliği yenilenmişse sunucudaki kayıt da yenilenir. */
 export async function bildirimiTazele(): Promise<void> {
-  if ((await bildirimDurumu()) === 'acik') await kaydet(await abonelik())
+  if ((await bildirimDurumu()) !== 'acik') return
+  const abone = await abonelik()
+  const { data, error } = await vt.from('bildirim_aboneligi').select('uc').eq('uc', abone.endpoint)
+  if (error) throw error
+  // Sunucu ölen aboneliği siler; aynısını geri yazmak bildirimi hiç getirmezdi.
+  if (!data.length) await abone.unsubscribe()
+  await kaydet(data.length ? abone : await abonelik())
 }
 
 export async function bildirimiKapat(): Promise<void> {

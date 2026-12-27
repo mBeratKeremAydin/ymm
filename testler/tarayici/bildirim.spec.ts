@@ -21,6 +21,7 @@ test('gerçek bildirim ulaşır', async ({}, bilgi) => {
     const kayit = await sahteSunucu(sayfa)
     await sayfa.goto(site.adres)
     await gir(sayfa)
+    await sayfa.getByRole('link', { name: 'Ayarlar' }).click()
     await sayfa.getByRole('button', { name: 'Bildirimleri aç' }).click()
     await expect(sayfa.locator('[data-durum=acik]')).toBeVisible({ timeout: 70_000 })
     await sayfa.getByRole('button', { name: 'Deneme bildirimi gönder' }).click()
@@ -31,11 +32,23 @@ test('gerçek bildirim ulaşır', async ({}, bilgi) => {
 
     const a = JSON.parse(readFileSync(`${DERLEME}/vapid.json`, 'utf8'))
     webpush.setVapidDetails('https://example.com', a.publicKey, a.privateKey)
-    const y = await webpush.sendNotification({ endpoint: abone.uc, keys: { p256dh: abone.p256dh, auth: abone.gizli } }, JSON.stringify({ baslik: 'Ders vakti geliyor', metin: 'Deneme', adres: '#/bugun', etiket: 'ders' })).catch((e) => { throw new Error(`gönderim ${e.statusCode}: ${e.body}`) })
-    expect(y.statusCode).toBe(201)
-    await expect
-      .poll(() => sayfa.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((b) => b.title)), { timeout: 15_000 })
-      .toEqual(['Ders vakti geliyor'])
+    // Bildirim servisi yeni aboneliği ilk saniyelerde tanımayabiliyor: 410 veriyor ya da alıp iletmiyor.
+    let deneme = 0
+    await expect(async () => {
+      deneme++
+      const y = await webpush.sendNotification({ endpoint: abone.uc!, keys: { p256dh: abone.p256dh!, auth: abone.gizli! } }, JSON.stringify({ baslik: 'Ders vakti geliyor', metin: 'Deneme', adres: '#/', etiket: 'ders' }))
+      expect(y.statusCode).toBe(201)
+      await expect.poll(() => sayfa.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((b) => b.title)), { timeout: 8000 }).toEqual(['Ders vakti geliyor'])
+    }).toPass({ timeout: 45_000, intervals: [3000] })
+    console.log(`bildirim ${deneme}. gönderimde ulaştı`)
+
+    // Kayıt sunucuda duruyorsa abonelik aynı kalır, sunucu sildiyse yenisi alınır.
+    const kaydedildi = () => sayfa.waitForResponse((r) => r.url().endsWith('/abone_kaydet') && r.request().method() === 'POST')
+    await Promise.all([kaydedildi(), sayfa.reload()])
+    expect(kayit.abone!.uc).toBe(abone.uc)
+    kayit.abone = null
+    await Promise.all([kaydedildi(), sayfa.reload()])
+    expect(kayit.abone!.uc).not.toBe(abone.uc)
   } finally {
     await profil.close()
     await site.kapat()

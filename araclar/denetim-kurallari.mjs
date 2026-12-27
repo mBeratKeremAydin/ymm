@@ -8,6 +8,7 @@ const SINIR = 400_000
 
 export function dosyaSorunu(ad, boyut) {
   const b = basename(ad)
+  if (/^dist\/pdf-coz\/[a-z0-9_]+\.wasm$/.test(ad)) return null
   if (RESIM.test(ad)) return boyut > 60_000 ? 'simge beklenenden büyük' : null
   if (!TAM_AD.has(b) && !UZANTI.has(extname(ad))) return 'izin verilmeyen dosya türü'
   if (b === 'package-lock.json') return null
@@ -55,7 +56,10 @@ export function parcaKumesi(metinler) {
 
 export function parcaBul(k, kume) {
   for (let i = 0; i + BOY <= k.length; i++) {
-    const p = k.slice(i, i + BOY).join(' ')
+    const parca = k.slice(i, i + BOY)
+    // Sayı dizileri ve tek harfli kod parçaları ders metni sayılmaz.
+    if (parca.filter((x) => /\p{L}{3}/u.test(x)).length < 4) continue
+    const p = parca.join(' ')
     if (kume.has(ozet(p))) return p
   }
   return null

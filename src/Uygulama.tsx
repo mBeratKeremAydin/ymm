@@ -1,71 +1,177 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { BAGLI, SURUM } from './ayar'
+import { Ayarlar } from './ekranlar/Ayarlar'
+import { Bugun } from './ekranlar/Bugun'
 import { Giris } from './ekranlar/Giris'
-import { Bildirimler, CihazaKur } from './ekranlar/Kurulum'
-import { uyeyiGetir, vt, type UyeSonucu } from './veri/baglanti'
+import { GunSayfasi } from './ekranlar/GunSayfasi'
+import { CihazaKur } from './ekranlar/Kurulum'
+import { OrtamBaglami } from './ekranlar/ortak'
+import { Plan } from './ekranlar/Plan'
+import { uyeyiGetir, vt, type Uye } from './veri/baglanti'
 import { bildirimiKapat, bildirimiTazele } from './veri/bildirim'
+import { depoBosalt, depoOku, depoYaz } from './veri/depo'
+import { icerikGuncelle, saklananIcerik, type Icerik } from './veri/icerik'
+import { paketleriSil } from './veri/paket'
+import { bugunTarih } from './veri/takvim'
+import { useKonum, useYol } from './yol'
+
+const Dosya = lazy(() => import('./ekranlar/Dosya').then((m) => ({ default: m.Dosya })))
+
+type Hal = { ad: 'bakiliyor' } | { ad: 'giris' } | { ad: 'yetkisiz' } | { ad: 'baglanti' } | { ad: 'ici'; uye: Uye; icerik: Icerik }
+
+/** Bağlantı yokken süresi dolan oturum yenilenemez, ama çıkış da yapılmamıştır. */
+const oturumSakli = () => {
+  try {
+    return localStorage.getItem('ymm-oturum') !== null
+  } catch {
+    return false
+  }
+}
+
+function useTarih() {
+  const [tarih, setTarih] = useState(() => bugunTarih())
+  useEffect(() => {
+    const bak = () => setTarih(bugunTarih())
+    const z = setInterval(bak, 60_000)
+    document.addEventListener('visibilitychange', bak)
+    return () => {
+      clearInterval(z)
+      document.removeEventListener('visibilitychange', bak)
+    }
+  }, [])
+  return tarih
+}
 
 export function Uygulama() {
-  // undefined: henüz bakılmadı, null: giriş yok
-  const [kisi, setKisi] = useState<string | null | undefined>(BAGLI ? undefined : null)
-  const [sonuc, setSonuc] = useState<UyeSonucu>()
+  const [hal, setHal] = useState<Hal>({ ad: BAGLI ? 'bakiliyor' : 'giris' })
+  const [kisi, setKisi] = useState<string | null>()
+  const tarih = useTarih()
+  const yol = useYol()
 
   useEffect(() => {
     if (!BAGLI) return
-    const { data } = vt.auth.onAuthStateChange((_, oturum) => setKisi(oturum?.user.id ?? null))
+    const { data } = vt.auth.onAuthStateChange((olay, oturum) => {
+      if (oturum) setKisi(oturum.user.id)
+      else if (olay === 'SIGNED_OUT' || !oturumSakli()) setKisi(null)
+      else setKisi('')
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const getir = useCallback(async () => {
-    setSonuc(undefined)
-    if (!kisi) return
-    const s = await uyeyiGetir(kisi)
-    setSonuc(s)
-    if ('uye' in s) bildirimiTazele().catch(() => undefined)
-  }, [kisi])
-  useEffect(() => void getir(), [getir])
+  // Bağlantı yokken oturumun yenilenmesi yarım dakika sürebilir; eldeki içerik onu beklemez.
+  useEffect(() => {
+    if (!BAGLI || !oturumSakli()) return
+    void Promise.all([depoOku<Uye>('uye'), saklananIcerik()]).then(([uye, icerik]) => {
+      if (uye && icerik) setHal((h) => (h.ad === 'bakiliyor' ? { ad: 'ici', uye, icerik } : h))
+    })
+  }, [])
 
-  async function cik() {
+  const ac = useCallback(async () => {
+    if (kisi === undefined) return
+    if (kisi === null) {
+      setHal({ ad: 'giris' })
+      return temizle()
+    }
+    // Önce cihazdaki kayıt gösterilir, sunucu arkadan yetişir.
+    const [uye, icerik] = await Promise.all([depoOku<Uye>('uye'), saklananIcerik()])
+    const sakli = uye && icerik && (kisi === '' || uye.kullanici === kisi) ? { uye, icerik } : undefined
+    if (sakli) setHal({ ad: 'ici', ...sakli })
+    if (kisi === '') return sakli ? undefined : setHal({ ad: 'baglanti' })
+    const s = await uyeyiGetir(kisi)
+    if ('hata' in s) {
+      if (s.hata === 'baglanti') return sakli ? undefined : setHal({ ad: 'baglanti' })
+      await temizle()
+      return setHal({ ad: 'yetkisiz' })
+    }
+    await depoYaz('uye', s.uye)
+    try {
+      const yeni = await icerikGuncelle(sakli?.icerik)
+      const son = yeni ?? sakli?.icerik
+      if (son) setHal({ ad: 'ici', uye: s.uye, icerik: son })
+    } catch {
+      if (!sakli) setHal({ ad: 'baglanti' })
+    }
+    bildirimiTazele().catch(() => undefined)
+  }, [kisi])
+  useEffect(() => void ac(), [ac])
+
+  useEffect(() => {
+    const bak = () => document.visibilityState === 'visible' && void ac()
+    addEventListener('online', bak)
+    return () => removeEventListener('online', bak)
+  }, [ac])
+
+  const cik = useCallback(async () => {
     await bildirimiKapat().catch(() => undefined)
     await vt.auth.signOut({ scope: 'local' })
-  }
+    await temizle()
+    // Süren indirmeler kesilsin, arkadan cihaza bir şey yazmasın.
+    history.replaceState(null, '', '#/')
+    location.reload()
+  }, [])
 
-  return (
-    <main>
-      <header>
+  const ortam = useMemo(() => (hal.ad === 'ici' ? { icerik: hal.icerik, uye: hal.uye, tarih } : null), [hal, tarih])
+  useKonum(yol.ham)
+
+  if (!ortam)
+    return (
+      <main className="dar">
         <h1>YMM Çalışma</h1>
-        {sonuc && 'uye' in sonuc && <p>Merhaba {sonuc.uye.ad}. Günlük plan hazırlanıyor, yeni bölümler kendiliğinden gelecek.</p>}
-      </header>
-      {kisi === null && (
-        <>
-          <CihazaKur />
-          <section aria-labelledby="giris">
-            <h2 id="giris">Giriş</h2>
-            {BAGLI ? <Giris /> : <p>Bu bölüm henüz bağlanmadı.</p>}
-          </section>
-        </>
-      )}
-      {kisi && !sonuc && <p role="status">Yükleniyor…</p>}
-      {sonuc && 'hata' in sonuc && (
-        <section>
-          <p role="alert">
-            {sonuc.hata === 'yetkisiz' ? 'Bu hesap uygulamaya eklenmemiş.' : 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.'}
-          </p>
-          {sonuc.hata === 'baglanti' && <button onClick={() => void getir()}>Yeniden dene</button>}
-        </section>
-      )}
-      {sonuc && 'uye' in sonuc && (
-        <>
-          <CihazaKur />
-          <Bildirimler />
-        </>
-      )}
-      {kisi && (
-        <button className="ikincil" onClick={() => void cik()}>
-          Çıkış yap
-        </button>
-      )}
-      <footer>Sürüm {SURUM}</footer>
-    </main>
+        {hal.ad === 'bakiliyor' && <p role="status">Yükleniyor…</p>}
+        {hal.ad === 'giris' && (
+          <>
+            <CihazaKur />
+            <section aria-labelledby="giris">
+              <h2 id="giris">Giriş</h2>
+              {BAGLI ? <Giris /> : <p>Bu bölüm henüz bağlanmadı.</p>}
+            </section>
+          </>
+        )}
+        {(hal.ad === 'yetkisiz' || hal.ad === 'baglanti') && (
+          <>
+            <p role="alert">{hal.ad === 'yetkisiz' ? 'Bu hesap uygulamaya eklenmemiş.' : 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.'}</p>
+            <div className="dugmeler">
+              <button onClick={() => void ac()}>Yeniden dene</button>
+              <button className="ikincil" onClick={() => void cik()}>Çıkış yap</button>
+            </div>
+          </>
+        )}
+        <footer>Sürüm {SURUM}</footer>
+      </main>
+    )
+
+  const [a, b, c, no] = yol.parca
+  if (a === 'gun' && b && c === 'dosya')
+    return (
+      <OrtamBaglami value={ortam}>
+        <Suspense fallback={<p role="status" className="bekle">Dosya açılıyor…</p>}>
+          <Dosya key={`${b}/${no}`} gunTarihi={b} no={Number(no)} sayfa={Number(yol.sorgu.get('s')) || 1} />
+        </Suspense>
+      </OrtamBaglami>
+    )
+  const bolum = a === 'plan' || a === 'gun' ? 'plan' : a === 'ayarlar' ? 'ayarlar' : 'bugun'
+  return (
+    <OrtamBaglami value={ortam}>
+      <div className="cati">
+        <nav className="menu" aria-label="Ana menü">
+          <strong>YMM Çalışma</strong>
+          <a href="#/" aria-current={bolum === 'bugun' ? 'page' : undefined}><Simge yol="M5 4h14v16H5zM5 9h14M9 2v4M15 2v4M9 14l2 2 4-4" />Bugün</a>
+          <a href="#/plan" aria-current={bolum === 'plan' ? 'page' : undefined}><Simge yol="M4 6h16M4 12h16M4 18h10" />Plan</a>
+          <a href="#/ayarlar" aria-current={bolum === 'ayarlar' ? 'page' : undefined}><Simge yol="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />Ayarlar</a>
+        </nav>
+        <main>
+          {a === 'gun' && b ? <GunSayfasi hedef={b} /> : bolum === 'plan' ? <Plan /> : bolum === 'ayarlar' ? <Ayarlar cik={() => void cik()} /> : <Bugun />}
+        </main>
+      </div>
+    </OrtamBaglami>
   )
+}
+
+const Simge = ({ yol }: { yol: string }) => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={yol} /></svg>
+)
+
+/** Çıkışta ders içeriği cihazda bırakılmaz. */
+async function temizle() {
+  await Promise.all([depoBosalt(), paketleriSil()])
 }

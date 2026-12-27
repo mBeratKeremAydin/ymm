@@ -1,6 +1,17 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+import type { Plugin } from 'vite'
+
+// Taranmış sayfalardaki görüntüleri açan çözücüler.
+const COZUCU = ['jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm', 'jbig2_nowasm_fallback.js', 'openjpeg_nowasm_fallback.js']
+const pdfCozucu = (): Plugin => ({
+  name: 'pdf-cozucu',
+  generateBundle() {
+    for (const d of COZUCU) this.emitFile({ type: 'asset', fileName: `pdf-coz/${d}`, source: readFileSync(`node_modules/pdfjs-dist/wasm/${d}`) })
+  },
+})
 
 const surum = process.env.SURUM ?? 'yerel'
 
@@ -9,12 +20,13 @@ export default defineConfig({
   define: { __SURUM__: JSON.stringify(surum) },
   plugins: [
     react(),
+    pdfCozucu(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
       injectRegister: false,
-      injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'] },
+      injectManifest: { globPatterns: ['**/*.{js,mjs,css,html,png,wasm}'], globIgnores: ['**/*_nowasm_fallback.js'], maximumFileSizeToCacheInBytes: 3_000_000 },
       manifest: {
         id: '/ymm/',
         name: 'YMM Çalışma',
