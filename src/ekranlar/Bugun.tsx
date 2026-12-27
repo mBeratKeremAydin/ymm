@@ -5,6 +5,8 @@ import { durumBul, kapsar, kisaTarih, neZaman, uzunTarih } from '../veri/takvim'
 import { gunYolu } from '../yol'
 import { saatYazisi } from '../veri/plan'
 import { Duzenle } from './Duzenle'
+import { KacanGun } from './KacanGun'
+import { Sayac } from './Sayac'
 import { GunIcerigi } from './GunIcerigi'
 import { gunBasligi, gunIsareti, gunRengi, TUR_ADI, useOrtam } from './ortak'
 
@@ -33,9 +35,11 @@ export function Bugun() {
         <span>{uzunTarih(tarih)}</span>
         {sinavaKalan > 0 && <span>Sınava <strong>{sinavaKalan}</strong> gün</span>}
       </div>
+      <KacanGun />
       {calisma ? (
         <>
           <GunBandi gun={bugun} ust={bugun.tur === 'haftasonu' ? 'Bu hafta sonu, isteğe bağlı' : 'Bugün'} />
+          <Sayac />
           <Duzenle gun={bugun} />
           {ayrica.length > 0 && (
             <section aria-labelledby="ayrica">
@@ -50,6 +54,7 @@ export function Bugun() {
           <p className="bilgi">
             {bugun ? `${bugun.etiket}.` : tarih > icerik.program.bitis ? 'Program tamamlandı. Sınavda başarılar.' : 'Bugün çalışma yok.'}
           </p>
+          <Sayac />
           {siradaki && (
             <GunBandi gun={siradaki} ust={`${neZaman(siradaki.tarih, tarih)}, ${kisaTarih(siradaki.tarih)}`}>
               <ul>

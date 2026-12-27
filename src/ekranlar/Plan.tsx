@@ -6,7 +6,7 @@ import { gundekiler } from '../veri/plan'
 import { gunYolu } from '../yol'
 import { GunListesi } from './Bugun'
 import { Degisiklikler } from './Duzenle'
-import { gunBasligi, gunIsareti, gunRengi, HAL, useOrtam } from './ortak'
+import { gunBasligi, gunIsareti, gunRengi, ATLANDI, HAL, useOrtam } from './ortak'
 
 const HAFTA = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
 const haftaGunu = (t: string) => (new Date(`${t}T00:00:00Z`).getUTCDay() + 6) % 7
@@ -69,7 +69,7 @@ export function Plan() {
           </select>
         </label>}
       </div>
-      {gorunum === 'takvim' && <p className="soluk">{Object.values(HAL).map((h) => `${h.isaret} ${h.ad}`).join('   ')}</p>}
+      {gorunum === 'takvim' && <p className="soluk">{[...Object.values(HAL), ATLANDI].map((h) => `${h.isaret} ${h.ad}`).join('   ')}</p>}
       {gorunum === 'degisiklik' && <Degisiklikler />}
       {gorunum !== 'degisiklik' && aylar.map((ay) => {
         const g = suzulen.filter((x) => x.tarih.startsWith(ay) || (x.tur === 'tatil' && x.bitis?.startsWith(ay)))

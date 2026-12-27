@@ -1,16 +1,18 @@
-import type { Gun } from './icerik'
+import type { Gun, GunKonu } from './icerik'
 import { degerOku, type Kayitlar } from './kayit'
 
 export interface Adim { anahtar: string; ad: string }
 export type GunHali = 'bos' | 'yarim' | 'tamam'
 
+export const konuAnahtari = (g: Gun, k: GunKonu) => `adim:${k.kaynak ?? g.id}:${k.kod}`
+
 /** Günün yapılacakları, o günün içeriğinden çıkar. */
 export function adimlar(g: Gun): Adim[] {
-  const a = (id: string, ad: string, gun = g.id) => ({ anahtar: `adim:${gun}:${id}`, ad })
+  const a = (id: string, ad: string) => ({ anahtar: `adim:${g.id}:${id}`, ad })
   if (g.tur === 'tatil' || !g.konular.length) return []
   if (g.tur === 'haftasonu') return [a('tekrar', 'Hafta tekrarı')]
   return [
-    ...g.konular.map((k) => a(k.kod, `${k.kod} ${k.baslik}${k.bolum === 'ilk' ? ' (ilk bölüm)' : k.bolum === 'devam' ? ' (devamı)' : ''}`, k.kaynak)),
+    ...g.konular.map((k) => ({ anahtar: konuAnahtari(g, k), ad: `${k.kod} ${k.baslik}${k.bolum === 'ilk' ? ' (ilk bölüm)' : k.bolum === 'devam' ? ' (devamı)' : ''}` })),
     ...(g.sorular.length + g.kurs_sorulari.length ? [a('soru', 'Çıkmış sorular')] : []),
     a('rapor', 'Gün sonu raporu alındı'),
   ]

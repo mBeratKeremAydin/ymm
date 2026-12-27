@@ -21,6 +21,7 @@ export function GunSayfasi({ hedef }: { hedef: string }) {
       </nav>
       <GunBandi gun={gun} ust={`${uzunTarih(gun.tarih)} · ${neZaman(gun.tarih, tarih)}`} />
       {gun.tarih !== gun.id && <p className="tasindi">Bu gün planda {gunAy(gun.id)} tarihindeydi. Dosya adlarında ve PDF’lerde eski tarih yazar.</p>}
+      {gun.atlandi && <p className="tasindi">Bu gün atlandı. Plan sayfasındaki “Değişiklikler” bölümünden geri alınabilir.</p>}
       <Duzenle gun={gun} />
       <GunIcerigi gun={gun} />
     </>

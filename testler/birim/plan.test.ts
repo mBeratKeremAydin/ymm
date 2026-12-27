@@ -70,7 +70,7 @@ describe('plan', () => {
     expect(bak('2027-01-01')).toMatchObject({ tur: 'olmaz', neden: 'Bu tarih tatil: Yılbaşı.' })
     expect(bak('2027-01-11').tur).toBe('olmaz')
     expect(bak('2026-12-27').tur).toBe('olmaz')
-    expect(bak('2027-01-04', '2026-12-30').tur).toBe('olmaz')
+    expect(bak('2027-01-04', '2026-12-30')).toMatchObject({ tur: 'ekle', gun: { id: '2027-01-04' } })
     expect(bak('2027-01-03', '2026-12-30').tur).toBe('bos')
   })
   it('hafta sonuna taşınan ders o gün önde, tekrar yanında', () => {

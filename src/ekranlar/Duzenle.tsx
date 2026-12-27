@@ -1,13 +1,14 @@
 import { useId, useState } from 'react'
 import type { Gun } from '../veri/icerik'
-import { geriAl, geriAlinirMi, hedefBak, islemler, islemYaz, planUygula, saatYazisi, sirasiBozulan, type Islem } from '../veri/plan'
+import { geriAl, geriAlinirMi, hedefBak, islemler, islemYaz, planUygula, saatYazisi, sirasiBozulan, type Hedef, type Islem } from '../veri/plan'
+import { eksikKonular } from '../veri/ilerleme'
 import { useKayitlar } from '../veri/kayit'
 import { gunAy, kisaTarih, saatYaz, zamanYaz } from '../veri/takvim'
 import { gunKisa, useOrtam } from './ortak'
 
-type Taslak = Pick<Islem, 'yazi' | 'gun' | 'saat' | 'konu'>
+export type Taslak = Pick<Islem, 'yazi' | 'gun' | 'saat' | 'konu' | 'atla'>
 
-function useDuzenle() {
+export function useDuzenle() {
   const { asil, icerik, uye } = useOrtam()
   const hepsi = islemler(useKayitlar())
   return {
@@ -21,7 +22,7 @@ function useDuzenle() {
   }
 }
 
-function GeriAl({ anahtar }: { anahtar: string }) {
+export function GeriAl({ anahtar }: { anahtar: string }) {
   const { asil, uye } = useOrtam()
   const hepsi = islemler(useKayitlar())
   const [hata, setHata] = useState('')
@@ -40,9 +41,10 @@ function GeriAl({ anahtar }: { anahtar: string }) {
   )
 }
 
-function Tasi({ gun, bitti }: { gun: Gun; bitti: (a: string) => void }) {
+export function Tasi({ gun, bitti }: { gun: Gun; bitti: (a: string) => void }) {
   const { icerik, tarih } = useOrtam()
   const { uygula, uyari } = useDuzenle()
+  const eksik = eksikKonular(gun, useKayitlar())
   const [hedef, setHedef] = useState('')
   const id = useId()
   const h = hedef && hedef !== gun.tarih ? hedefBak(icerik, gun, hedef, tarih) : undefined
@@ -52,8 +54,18 @@ function Tasi({ gun, bitti }: { gun: Gun; bitti: (a: string) => void }) {
       ? { gun: { [gun.id]: hedef }, yazi: `${ad(gun)} → ${gunAy(hedef)}` }
       : h?.tur === 'dolu'
         ? { gun: { [gun.id]: hedef, [h.gun.id]: gun.tarih }, yazi: `${ad(gun)} ile ${ad(h.gun)} yer değiştirdi` }
-        : undefined
+        : h?.tur === 'ekle' && eksik.length
+          ? { konu: Object.fromEntries(eksik.map((k) => [`${k.kaynak}:${k.kod}`, { g: h.gun.id }])), yazi: `${eksik.map((k) => k.kod).join(', ')} ${gunAy(gun.tarih)} → ${gunAy(hedef)}` }
+          : undefined
   const uyar = taslak && uyari(taslak)
+  const topla = (l: Gun['konular']) => l.reduce((a, k) => a + (k.net_saat ?? 0), 0)
+  function hedefYazisi(x: Hedef) {
+    if (x.tur === 'olmaz') return x.neden
+    if (x.tur === 'bos') return 'bu günde ders yok.'
+    const var_ = `${gunKisa(icerik, x.gun)} var (${x.gun.konular.map((k) => k.kod).join(', ')}).`
+    if (x.tur === 'dolu') return `${var_} O ders ${gunAy(gun.tarih)} gününe geçecek.`
+    return eksik.length ? `${var_} ${eksik.map((k) => k.kod).join(', ')} bu güne eklenecek, gün toplam ${saatYaz(topla(x.gun.konular) + topla(eksik))} olacak.` : `${var_} Bu dersin eksik konusu yok.`
+  }
   return (
     <fieldset>
       <legend>Başka güne taşı</legend>
@@ -61,11 +73,11 @@ function Tasi({ gun, bitti }: { gun: Gun; bitti: (a: string) => void }) {
       <input id={id} type="date" min={tarih > icerik.program.baslangic ? tarih : icerik.program.baslangic} max={icerik.program.bitis} value={hedef} onChange={(e) => setHedef(e.target.value)} />
       {h && (
         <p role="status">
-          {kisaTarih(hedef)}: {h.tur === 'olmaz' ? h.neden : h.tur === 'bos' ? 'bu günde ders yok.' : `${gunKisa(icerik, h.gun)} var (${h.gun.konular.map((k) => k.kod).join(', ')}). O ders ${gunAy(gun.tarih)} gününe geçecek.`}
+{kisaTarih(hedef)}: {hedefYazisi(h)}
         </p>
       )}
       {uyar && <p className="uyari">{uyar}</p>}
-      {taslak && <button onClick={() => bitti(uygula(taslak))}>{h!.tur === 'bos' ? 'Taşı' : 'Yerlerini değiştir'}</button>}
+      {taslak && <button onClick={() => bitti(uygula(taslak))}>{h!.tur === 'bos' ? 'Taşı' : h!.tur === 'ekle' ? 'Bu güne ekle' : 'Yerlerini değiştir'}</button>}
     </fieldset>
   )
 }

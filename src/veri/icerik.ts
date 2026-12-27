@@ -14,6 +14,7 @@ export interface Gun {
   id: string
   tarih: string
   saat?: { bas: string; bit: string }
+  atlandi?: boolean
   ek_dosyalar?: { gun: string; dosyalar: GunDosya[] }[]
   bitis?: string
   tur: 'konu' | 'haftasonu' | 'kamp' | 'tatil'

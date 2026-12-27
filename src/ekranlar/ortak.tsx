@@ -13,9 +13,12 @@ export const TUR_ADI = { konu: 'Ders günü', haftasonu: 'Genel tekrar', kamp: '
 
 export const HAL = { tamam: { isaret: '✓', ad: 'Yapıldı' }, yarim: { isaret: '◐', ad: 'Yarım' }, bos: { isaret: '○', ad: 'Yapılmadı' } } as const
 
+export const ATLANDI = { isaret: '»', ad: 'Atlandı' } as const
+
 /** Yapılan her gün, geçmişte kalan boş günler de işaretlenir. Hafta sonu tekrarı isteğe bağlıdır. */
 export function gunIsareti(g: Gun, k: Kayitlar, bugun: string) {
   if (!adimlar(g).length) return undefined
+  if (g.atlandi) return ATLANDI
   const h = gunHali(g, k)
   return h !== 'bos' || (g.tur !== 'haftasonu' && g.tarih < bugun) ? HAL[h] : undefined
 }

@@ -2,7 +2,7 @@
 import type { Gun, GunKonu, Icerik } from './icerik'
 import { degerOku, kayitYaz, type Kayitlar } from './kayit'
 import { promptUyarla } from './prompt'
-import { gunFarki, kapsar } from './takvim'
+import { kapsar } from './takvim'
 
 export interface Saat { bas: string; bit: string }
 export interface Islem {
@@ -14,6 +14,8 @@ export interface Islem {
   saat?: Record<string, Saat>
   /** "asıl gün:konu kodu" → hangi güne, kaç saat */
   konu?: Record<string, { g?: string; s?: number }>
+  /** Yapılmadan geçilen gün */
+  atla?: Record<string, true>
   /** Geri alındıysa geri alan kişi */
   geri?: string
 }
@@ -48,6 +50,7 @@ export function planUygula(asil: Icerik, hepsi: Islem[], genel: Saat = VARSAYILA
   const gecerli = hepsi.filter((i) => !i.geri)
   const tarih: Record<string, string> = Object.assign({}, ...gecerli.map((i) => i.gun))
   const saat: Record<string, Saat> = Object.assign({}, ...gecerli.map((i) => i.saat))
+  const atla: Record<string, true> = Object.assign({}, ...gecerli.map((i) => i.atla))
   const konu: Record<string, { g?: string; s?: number }> = {}
   for (const i of gecerli) for (const [a, d] of Object.entries(i.konu ?? {})) konu[a] = { ...konu[a], ...d }
 
@@ -68,7 +71,7 @@ export function planUygula(asil: Icerik, hepsi: Islem[], genel: Saat = VARSAYILA
 
   const gunler = asil.gunler.map((g): Gun => {
     const id = g.tarih
-    const ortak = { ...g, id, tarih: tarih[id] ?? id, saat: saat[id] ?? genel, konular: g.konular.map((k) => ({ ...k, kaynak: id })) }
+    const ortak = { ...g, id, tarih: tarih[id] ?? id, saat: saat[id] ?? genel, ...(atla[id] && { atlandi: true }), konular: g.konular.map((k) => ({ ...k, kaynak: id })) }
     if (g.tur !== 'konu') return ortak
     // Kendi konuları asıl sırasında kalır, başka günden gelenler sona eklenir.
     const benim = parcalar.filter((p) => p.hedef === id).map((p) => p.parca)
@@ -131,7 +134,7 @@ export function geriAlinirMi(asil: Icerik, hepsi: KayitliIslem[], anahtar: strin
   return cakisanlar(planUygula(asil, hepsi.filter((i) => i.anahtar !== anahtar))).length <= once
 }
 
-export type Hedef = { tur: 'bos' } | { tur: 'dolu'; gun: Gun } | { tur: 'olmaz'; neden: string }
+export type Hedef = { tur: 'bos' } | { tur: 'dolu'; gun: Gun } | { tur: 'ekle'; gun: Gun } | { tur: 'olmaz'; neden: string }
 /** Bir ders günü bu tarihe konabilir mi? */
 export function hedefBak(i: Icerik, gun: Gun, tarih: string, bugun: string): Hedef {
   const kamp = i.gunler.find((g) => g.tur === 'kamp')?.tarih ?? '9999'
@@ -142,6 +145,7 @@ export function hedefBak(i: Icerik, gun: Gun, tarih: string, bugun: string): Hed
   if (tatil) return { tur: 'olmaz', neden: `Bu tarih tatil: ${tatil.etiket}.` }
   const ders = orada.find((g) => g.tur === 'konu' && g.id !== gun.id)
   if (!ders) return { tur: 'bos' }
-  if (gunFarki(bugun, gun.tarih) < 0) return { tur: 'olmaz', neden: 'Bu ders geçmişte kaldı, dolu bir günle yer değiştiremez. Hafta sonundan bir gün seç.' }
+  // Geçmişte kalan dersle yer değiştirmek öbür dersi geçmişe atardı; onun yerine eksik konular o güne eklenir.
+  if (gun.tarih < bugun) return { tur: 'ekle', gun: ders }
   return { tur: 'dolu', gun: ders }
 }

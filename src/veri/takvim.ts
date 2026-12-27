@@ -56,8 +56,8 @@ export function soruAdi(id: string) {
   return m ? `${m[1]}/${m[2]}${m[3]}, soru ${m[4]}` : id
 }
 
+/** Türkiye saatiyle "14.32" */
+export const saatDakika = (an: number | string) =>
+  new Date(an).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).replace(':', '.')
 /** Türkiye saatiyle "28 Aralık 14.32" */
-export function zamanYaz(an: string): string {
-  const d = new Date(an)
-  return `${gunAy(bugunTarih(d))} ${d.toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).replace(':', '.')}`
-}
+export const zamanYaz = (an: string) => `${gunAy(bugunTarih(new Date(an)))} ${saatDakika(an)}`

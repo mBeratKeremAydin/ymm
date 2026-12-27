@@ -1,0 +1,116 @@
+import { expect, test, type Page } from '@playwright/test'
+import { gir, ortakKur, sahteSunucu, type Ortak } from './sahte'
+import { sunucuAc } from './sunucu'
+
+let site: Awaited<ReturnType<typeof sunucuAc>>
+test.beforeEach(async () => void (site = await sunucuAc()))
+test.afterEach(() => site.kapat())
+test.use({ serviceWorkers: 'block' })
+
+async function ac(page: Page, an: string, ortak: Ortak = ortakKur(), sira = 0) {
+  await page.clock.setFixedTime(an)
+  await sahteSunucu(page.context(), { ortak, sira })
+  await page.goto(site.adres)
+  await gir(page)
+  await expect(page.getByRole('link', { name: 'Plan' })).toBeVisible()
+  return ortak
+}
+const dugme = (p: Page, name: string | RegExp) => p.getByRole('button', { name })
+const plan = (o: Ortak) => [...o.satir.keys()].filter((x) => x.startsWith('plan:')).length
+
+test('kaçan gün sorulur, onaysız plan değişmez, kaydırma ve geri alma çalışır', async ({ page }, bilgi) => {
+  const ortak = await ac(page, '2026-12-29T06:00:00Z')
+  await expect(page.getByRole('heading', { name: '28 Aralık Pazartesi dersi tamamlanmadı' })).toBeVisible()
+  await dugme(page, 'Sonraki günleri kaydır').click()
+  await expect(page.locator('.kacan li')).toHaveCount(2)
+  await expect(page.locator('.kacan li').last()).toContainText('29 Aralık Salı → 2 Ocak Cumartesi')
+  await page.screenshot({ path: `test-results/kacan-${bilgi.project.name}.png` })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.reload()
+  await expect(page.locator('.kacan')).toBeVisible()
+  expect(plan(ortak)).toBe(0)
+  await dugme(page, 'Sonraki günleri kaydır').click()
+  await dugme(page, 'Onayla').click()
+  await expect(page.getByText('Plan güncellendi.')).toBeVisible()
+  await expect(page.locator('.kacan')).toHaveCount(0)
+  await dugme(page, 'Geri al').click()
+  await expect(page.locator('.kacan')).toBeVisible()
+})
+
+test('cumartesiye ekleme, dolu güne ekleme, atlama, işaretleme', async ({ page }) => {
+  await ac(page, '2026-12-29T06:00:00Z')
+  await dugme(page, '2 Ocak Cumartesi gününe ekle').click()
+  await dugme(page, 'Onayla').click()
+  await expect(page.locator('.kacan')).toHaveCount(0)
+  await dugme(page, 'Geri al').click()
+
+  await dugme(page, 'Başka güne taşı').click()
+  await page.locator('.kacan').getByLabel('Yeni tarih').fill('2027-01-04')
+  await expect(page.locator('.kacan')).toContainText('A1, A2 bu güne eklenecek, gün toplam 9 saat olacak.')
+  await dugme(page, 'Bu güne ekle').click()
+  await expect(page.locator('.kacan')).toHaveCount(0)
+  await dugme(page, 'Geri al').click()
+
+  await dugme(page, 'Atla').click()
+  await dugme(page, 'Onayla').click()
+  await expect(page.locator('.kacan')).toHaveCount(0)
+  await page.evaluate(() => void (location.hash = '#/plan'))
+  await expect(page.locator('.takvim a[href="#/gun/2026-12-28"]')).toHaveAttribute('aria-label', /Atlandı$/)
+  await dugme(page, 'Değişiklikler').click()
+  await expect(page.locator('.degisiklikler li')).toHaveCount(3)
+  await dugme(page, 'Geri al').click()
+  await page.evaluate(() => void (location.hash = '#/'))
+  await page.getByRole('link', { name: 'Yapıldıysa işaretle' }).click()
+  await page.getByRole('checkbox', { name: /A1/ }).check()
+  await page.getByRole('checkbox', { name: /A2/ }).check()
+  await page.evaluate(() => void (location.hash = '#/'))
+  await expect(page.locator('.bant')).toBeVisible()
+  await expect(page.locator('.kacan')).toHaveCount(0)
+})
+
+test('sayaç: başlat, diğer cihazda görünür, yenilenince sürer, durur, unutulunca sorar', async ({ page, browser, contextOptions }) => {
+  const ortak = await ac(page, '2026-12-28T07:00:00Z')
+  await dugme(page, 'Çalışmayı başlat').click()
+  const c = await browser.newContext({ ...contextOptions, serviceWorkers: 'block' })
+  const obur = await c.newPage()
+  await ac(obur, '2026-12-28T08:30:00Z', ortak, 1)
+  await expect(obur.locator('.sayac')).toContainText('1 sa 30 dk')
+  await expect(obur.locator('.sayac')).toContainText('10.00 saatinden beri sürüyor')
+  await expect(obur.locator('.sayac button')).toHaveCount(0)
+  await c.close()
+
+  await page.clock.setFixedTime('2026-12-28T08:15:00Z')
+  await page.reload()
+  await expect(page.locator('.sayac')).toContainText('1 sa 15 dk')
+  await dugme(page, 'Durdur').click()
+  await page.clock.setFixedTime('2026-12-28T09:00:00Z')
+  await page.reload()
+  await expect(page.locator('.sayac')).toContainText('1 sa 15 dk')
+  await dugme(page, 'Devam et').click()
+
+  await page.clock.setFixedTime('2026-12-29T06:00:00Z')
+  await page.reload()
+  await expect(page.getByText('Sayaç 12.00 saatinden beri açık. Çalışma kaçta bitti?')).toBeVisible()
+  await page.getByLabel('Bitiş saati').fill('11:00')
+  await expect(dugme(page, 'Bitişi kaydet')).toBeDisabled()
+  await page.getByLabel('Bitiş saati').fill('13:00')
+  await dugme(page, 'Bitişi kaydet').click()
+  await expect(dugme(page, 'Çalışmayı başlat')).toBeVisible()
+  await page.getByRole('link', { name: 'İlerleme' }).click()
+  await expect(page.getByText('Toplam 2 sa 15 dk, bu hafta 2 sa 15 dk')).toBeVisible()
+  await expect(page.locator('.olcum').last()).toContainText('28 Aralık Pazartesi2 sa 15 dk')
+})
+
+test('ilerleme ekranı işaretlerle değişir', async ({ page }, bilgi) => {
+  await ac(page, '2026-12-30T06:00:00Z')
+  await page.evaluate(() => void (location.hash = '#/gun/2026-12-28'))
+  await page.getByRole('checkbox', { name: /A1/ }).check()
+  await page.evaluate(() => void (location.hash = '#/gun/2026-12-29'))
+  await page.getByRole('checkbox', { name: /A1/ }).check()
+  await page.evaluate(() => void (location.hash = '#/gun/2027-01-04'))
+  await page.getByRole('checkbox', { name: /A1/ }).check()
+  await page.getByRole('link', { name: 'İlerleme' }).click()
+  await expect(page.locator('.olcum li').first()).toContainText('1/2 konu, %50')
+  await page.screenshot({ path: `test-results/ilerleme-${bilgi.project.name}.png` })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
