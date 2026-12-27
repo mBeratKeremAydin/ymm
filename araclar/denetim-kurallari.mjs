@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { basename, extname } from 'node:path'
 
 const UZANTI = new Set(['.ts', '.tsx', '.mjs', '.js', '.css', '.html', '.md', '.yml', '.sql', '.toml', '.webmanifest'])
-const TAM_AD = new Set(['.gitignore', '.gitattributes', 'pre-push', 'pre-commit', 'robots.txt', 'package.json', 'package-lock.json', 'tsconfig.json', 'deno.json'])
+const TAM_AD = new Set(['.gitignore', '.gitattributes', 'pre-push', 'pre-commit', 'robots.txt', 'package.json', 'package-lock.json', 'tsconfig.json', 'config.jsonc'])
 const RESIM = /^(public|dist)\/ikon-[a-z0-9-]+\.png$/
 const SINIR = 400_000
 

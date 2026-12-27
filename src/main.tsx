@@ -1,12 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Kurulum } from './ekranlar/Kurulum'
+import { Uygulama } from './Uygulama'
 import { guncellemeyiBaslat } from './veri/guncelle'
 import './stil.css'
 
 createRoot(document.getElementById('kok')!).render(
   <StrictMode>
-    <Kurulum />
+    <Uygulama />
   </StrictMode>,
 )
 void guncellemeyiBaslat()

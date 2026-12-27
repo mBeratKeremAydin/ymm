@@ -1,4 +1,5 @@
 import { VAPID_ACIK } from '../ayar'
+import { vt } from './baglanti'
 import { kuruluMu, platform, type Platform } from './cihaz'
 
 export type BildirimDurumu = 'once-kur' | 'desteklenmiyor' | 'engelli' | 'kapali' | 'acik'
@@ -36,12 +37,46 @@ export function anahtarCoz(b64: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(ham, (c) => c.charCodeAt(0))
 }
 
-/** Bir düğmeye basılınca çağrılmalı; tarayıcılar izni yalnız o zaman sorar. */
-export async function aboneOl(anahtar = VAPID_ACIK): Promise<PushSubscription | null> {
-  if ((await Notification.requestPermission()) !== 'granted') return null
+const ayniAnahtar = (a: ArrayBuffer | null | undefined, b: Uint8Array) => {
+  const x = new Uint8Array(a ?? new ArrayBuffer(0))
+  return x.length === b.length && x.every((v, i) => v === b[i])
+}
+
+async function kaydet(abone: PushSubscription) {
+  const j = abone.toJSON()
+  const { error } = await vt.rpc('abone_kaydet', { uc: j.endpoint, p256dh: j.keys?.p256dh, gizli: j.keys?.auth, cihaz: platform() })
+  if (error) throw error
+}
+
+async function abonelik(): Promise<PushSubscription> {
+  const anahtar = anahtarCoz(VAPID_ACIK)
   const kayit = await navigator.serviceWorker.ready
-  return (
-    (await kayit.pushManager.getSubscription()) ??
-    kayit.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: anahtarCoz(anahtar) })
-  )
+  const eski = await kayit.pushManager.getSubscription()
+  if (eski && ayniAnahtar(eski.options.applicationServerKey, anahtar)) return eski
+  await eski?.unsubscribe()
+  return kayit.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: anahtar })
+}
+
+/** Bir düğmeye basılınca çağrılmalı; tarayıcılar izni yalnız o zaman sorar. */
+export async function bildirimiAc(): Promise<void> {
+  if ((await Notification.requestPermission()) !== 'granted') return
+  await kaydet(await abonelik())
+}
+
+/** Her açılışta çağrılır: cihazın aboneliği yenilenmişse sunucudaki kayıt da yenilenir. */
+export async function bildirimiTazele(): Promise<void> {
+  if ((await bildirimDurumu()) === 'acik') await kaydet(await abonelik())
+}
+
+export async function bildirimiKapat(): Promise<void> {
+  const kayit = destek() ? await navigator.serviceWorker.getRegistration() : undefined
+  const abone = await kayit?.pushManager.getSubscription()
+  if (!abone) return
+  await vt.from('bildirim_aboneligi').delete().eq('uc', abone.endpoint)
+  await abone.unsubscribe()
+}
+
+export async function denemeGonder(): Promise<void> {
+  const { error } = await vt.functions.invoke('bildirim', { body: {} })
+  if (error) throw error
 }

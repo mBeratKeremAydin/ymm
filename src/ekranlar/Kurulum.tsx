@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BAGLI, SURUM, VAPID_ACIK } from '../ayar'
-import { aboneOl, bildirimDurumu, type BildirimDurumu } from '../veri/bildirim'
+import { bildirimDurumu, bildirimiAc, bildirimiKapat, denemeGonder, type BildirimDurumu } from '../veri/bildirim'
 import { kuruluMu, platform, type Platform } from '../veri/cihaz'
 
 const ADIMLAR: Record<Platform, string[]> = {
@@ -36,54 +35,70 @@ const DURUM: Record<BildirimDurumu, string> = {
   acik: 'Bildirimler bu cihazda açık.',
 }
 
-export function Kurulum() {
+export function CihazaKur() {
+  if (kuruluMu()) return null
+  return (
+    <section aria-labelledby="kur">
+      <h2 id="kur">Bu cihaza kur</h2>
+      <ol>
+        {ADIMLAR[platform()].map((a) => (
+          <li key={a}>{a}</li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+export function Bildirimler() {
   const [durum, setDurum] = useState<BildirimDurumu>()
+  const [mesaj, setMesaj] = useState('')
   const [hata, setHata] = useState('')
-  const kurulu = kuruluMu()
+  const [bekle, setBekle] = useState(false)
 
   useEffect(() => void bildirimDurumu().then(setDurum), [])
 
-  async function ac() {
+  async function yap(is: () => Promise<void>, basarisiz: string, basarili = '', beklerken = '') {
     setHata('')
+    setMesaj(beklerken)
+    setBekle(true)
     try {
-      await aboneOl()
+      await is()
+      setMesaj(basarili)
     } catch {
-      setHata('Bildirim açılamadı. İnternet bağlantını kontrol edip yeniden dene.')
+      setMesaj('')
+      setHata(`${basarisiz} İnternet bağlantını kontrol edip yeniden dene.`)
     }
     setDurum(await bildirimDurumu())
+    setBekle(false)
   }
 
   return (
-    <main>
-      <header>
-        <h1>YMM Çalışma</h1>
-        <p>Uygulama hazırlanıyor. Bu cihazı şimdiden kurabilirsin, yeni bölümler kendiliğinden gelecek.</p>
-      </header>
-
-      <section aria-labelledby="kur">
-        <h2 id="kur">{kurulu ? 'Uygulama bu cihazda kurulu' : 'Bu cihaza kur'}</h2>
-        {!kurulu && (
-          <ol>
-            {ADIMLAR[platform()].map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      <section aria-labelledby="bildirim">
-        <h2 id="bildirim">Bildirimler</h2>
-        {durum && <p data-durum={durum}>{DURUM[durum]}</p>}
-        {durum === 'kapali' &&
-          (VAPID_ACIK && BAGLI ? (
-            <button onClick={() => void ac()}>Bildirimleri aç</button>
-          ) : (
-            <p className="soluk">Bu bölüm henüz bağlanmadı.</p>
-          ))}
-        {hata && <p role="alert">{hata}</p>}
-      </section>
-
-      <footer>Sürüm {SURUM}</footer>
-    </main>
+    <section aria-labelledby="bildirim">
+      <h2 id="bildirim">Bildirimler</h2>
+      {durum && <p data-durum={durum}>{DURUM[durum]}</p>}
+      {durum === 'kapali' && (
+        <button
+          disabled={bekle}
+          onClick={() => void yap(bildirimiAc, 'Bildirim açılamadı.', '', 'Açılıyor. İlk açılışta bir dakikayı bulabilir, bu ekranda bekle.')}
+        >
+          Bildirimleri aç
+        </button>
+      )}
+      {durum === 'acik' && (
+        <div className="dugmeler">
+          <button
+            disabled={bekle}
+            onClick={() => void yap(denemeGonder, 'Deneme bildirimi gönderilemedi.', '15 saniye içinde gelecek. Şimdi uygulamadan çık ve bekle.')}
+          >
+            Deneme bildirimi gönder
+          </button>
+          <button className="ikincil" disabled={bekle} onClick={() => void yap(bildirimiKapat, 'Bildirim kapatılamadı.')}>
+            Bu cihazda kapat
+          </button>
+        </div>
+      )}
+      {mesaj && <p role="status">{mesaj}</p>}
+      {hata && <p role="alert">{hata}</p>}
+    </section>
   )
 }
