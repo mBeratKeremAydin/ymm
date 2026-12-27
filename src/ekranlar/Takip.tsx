@@ -4,6 +4,7 @@ import type { Gun } from '../veri/icerik'
 import { degerOku, kayitYaz, useKayitlar, type Kayitlar } from '../veri/kayit'
 import { mesgul } from '../veri/guncelle'
 import { raporlar } from '../veri/rapor'
+import { tekrarAnahtari, tekrarCevabi } from '../veri/hatirlatma'
 import { zamanYaz } from '../veri/takvim'
 import { useOrtam } from './ortak'
 
@@ -84,6 +85,32 @@ function NotYaz({ anahtar }: { anahtar: string }) {
       <textarea id={id} rows={4} maxLength={8000} value={taslak ?? kayitli} onChange={(e) => setTaslak(e.target.value)} />
       <p className="not-durum" role="status">{taslak !== undefined ? <small>Yazılıyor…</small> : degerOku(k, anahtar) && <Kim k={k} anahtar={anahtar} />}</p>
     </>
+  )
+}
+
+/** Hafta sonu tekrarı isteğe bağlıdır, her hafta sorulur. */
+export function TekrarSorusu({ gun }: { gun: Gun }) {
+  const k = useKayitlar()
+  const cevap = tekrarCevabi(k, gun)
+  if (yapildi(k, `adim:${gun.id}:tekrar`)) return null
+  const yaz = (c: 'evet' | 'hayir' | null) => kayitYaz(tekrarAnahtari(gun), { c })
+  return (
+    <section className="kacan" aria-label="Genel tekrar sorusu">
+      {cevap ? (
+        <>
+          <p>{cevap === 'evet' ? 'Bu hafta genel tekrar yapılacak.' : 'Bu hafta genel tekrar yapılmayacak.'} <Kim k={k} anahtar={tekrarAnahtari(gun)} /></p>
+          <button className="ikincil" onClick={() => yaz(null)}>Cevabı değiştir</button>
+        </>
+      ) : (
+        <>
+          <h2>Bu hafta genel tekrar yapılacak mı?</h2>
+          <div className="dugmeler">
+            <button onClick={() => yaz('evet')}>Evet, yapılacak</button>
+            <button className="ikincil" onClick={() => yaz('hayir')}>Bu hafta geç</button>
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { bildirimDurumu, bildirimiAc, bildirimiKapat, denemeGonder, type BildirimDurumu } from '../veri/bildirim'
 import { kuruluMu, platform, type Platform } from '../veri/cihaz'
+import { bildirimAyari, hatirlatmaSaatleri, turAcik, TURLER, type BildirimTuru } from '../veri/hatirlatma'
+import { degerOku, kayitYaz, useKayitlar } from '../veri/kayit'
+import { genelSaat } from '../veri/plan'
+import { useOrtam } from './ortak'
 
 const ADIMLAR: Record<Platform, string[]> = {
   ios: [
@@ -31,8 +35,33 @@ const DURUM: Record<BildirimDurumu, string> = {
   'once-kur': 'iPhone bildirimi yalnız ana ekrana eklenen uygulamada gösterir. Önce yukarıdaki adımları yap, sonra buraya simgeden gir.',
   desteklenmiyor: 'Bu tarayıcı bildirim göstermiyor. Telefonda sistemi güncelle ya da başka bir tarayıcı dene.',
   engelli: 'Bildirimler bu cihazda engellenmiş. Cihazın ayarlarından bu uygulama için izin ver.',
-  kapali: 'Ders saatinden önce ve gün sonunda hatırlatma almak için aç.',
+  kapali: 'Bildirimler bu cihazda kapalı.',
   acik: 'Bildirimler bu cihazda açık.',
+}
+
+/** Kişinin alacağı bildirimler. Seçim hesaba yazılır, bütün cihazlarında geçerlidir. */
+function Turler() {
+  const { uye } = useOrtam()
+  const k = useKayitlar()
+  const s = hatirlatmaSaatleri(genelSaat(k))
+  const ad: Record<BildirimTuru, string> = {
+    ders: `Ders hatırlatması, ders günlerinde ${s.ders}`,
+    rapor: `Rapor hatırlatması, rapor yüklenmediyse ${s.rapor}`,
+    tekrar: `Genel tekrar sorusu, cumartesi ${s.ders}`,
+    haber: 'Gün sonu raporu yüklenince haber',
+  }
+  return (
+    <ul className="adimlar">
+      {TURLER[uye.rol].map((t) => (
+        <li key={t}>
+          <label>
+            <input type="checkbox" checked={turAcik(k, uye.kullanici, t)} onChange={(e) => kayitYaz(bildirimAyari(uye.kullanici), { ...degerOku(k, bildirimAyari(uye.kullanici)), [t]: e.target.checked })} />
+            <span>{ad[t]}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 export function CihazaKur() {
@@ -75,6 +104,7 @@ export function Bildirimler() {
   return (
     <section aria-labelledby="bildirim">
       <h2 id="bildirim">Bildirimler</h2>
+      <Turler />
       {durum && <p data-durum={durum}>{DURUM[durum]}</p>}
       {durum === 'kapali' && (
         <button

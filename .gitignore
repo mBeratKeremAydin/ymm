@@ -9,3 +9,5 @@ supabase/.branches
 yerel/
 *.log
 testler/.derleme
+# araclar/bildirim-yayinla.mjs üretir
+supabase/functions/bildirim/kural.js

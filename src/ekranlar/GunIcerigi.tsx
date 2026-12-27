@@ -6,7 +6,7 @@ import { dosyaYolu } from '../yol'
 import { KonuKarti } from './KonuKarti'
 import { Kopyala, useOrtam } from './ortak'
 import { GunRaporlari, RaporYukle } from './Rapor'
-import { Notlar, Yapilacaklar } from './Takip'
+import { Notlar, TekrarSorusu, Yapilacaklar } from './Takip'
 
 const mb = (b: number) => (b < 100_000 ? '0,1' : (b / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })) + ' MB'
 
@@ -122,6 +122,7 @@ export function GunIcerigi({ gun }: { gun: Gun }) {
   const saat = gun.konular.reduce((a, k) => a + (k.net_saat ?? 0), 0)
   return (
     <>
+      {gun.tur === 'haftasonu' && <TekrarSorusu gun={gun} />}
       <GunRaporlari gun={gun} />
       <div className="gun-duzen">
         {gun.gun_basi_promptu && (

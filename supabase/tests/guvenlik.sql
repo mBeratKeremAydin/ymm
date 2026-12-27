@@ -72,6 +72,23 @@ with d as (update storage.objects set name = '2000-01-01/ffffffffffffffff.pdf' w
 insert into sonuc select 'rapor değiştirilemez', count(*) = 0 from d;
 insert into sonuc select 'üye raporu görür', count(*) = 1 from storage.objects where bucket_id = 'raporlar' and name like '2000-%';
 
+do $$ begin
+  perform 1 from public.bildirim_kaydi;
+  insert into sonuc values ('üye bildirim defterine erişemez', false);
+exception when insufficient_privilege then insert into sonuc values ('üye bildirim defterine erişemez', true); end $$;
+do $$ begin
+  perform public.zamanlayici_mi('x');
+  insert into sonuc values ('üye zamanlayıcı anahtarını deneyemez', false);
+exception when insufficient_privilege then insert into sonuc values ('üye zamanlayıcı anahtarını deneyemez', true); end $$;
+do $$ begin
+  perform ozel.bildirim_cagir();
+  insert into sonuc values ('üye zamanlayıcıyı çağıramaz', false);
+exception when insufficient_privilege then insert into sonuc values ('üye zamanlayıcıyı çağıramaz', true); end $$;
+do $$ begin
+  perform 1 from vault.decrypted_secrets;
+  insert into sonuc values ('üye gizli anahtarları göremez', false);
+exception when insufficient_privilege then insert into sonuc values ('üye gizli anahtarları göremez', true); end $$;
+
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}';
 insert into sonuc select 'üye olmayan rapor göremez', count(*) = 0 from storage.objects where bucket_id = 'raporlar';
 do $$ begin

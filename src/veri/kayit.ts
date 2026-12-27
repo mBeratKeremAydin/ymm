@@ -3,14 +3,9 @@ import { useSyncExternalStore } from 'react'
 import { vt } from './baglanti'
 import { depoOku, depoOnek, depoSil, depoYaz } from './depo'
 
-export type Deger = Record<string, unknown>
-export interface Kayit { anahtar: string; deger: Deger; kullanici: string; zaman: string }
-interface Bekleyen { deger: Deger; an: number }
-export interface Kayitlar {
-  satir: Record<string, Kayit>
-  bekleyen: Record<string, Bekleyen>
-  kisiler: Record<string, string>
-}
+import { birlestir, type Bekleyen, type Deger, type Kayit, type Kayitlar } from './kayitTemel'
+
+export { birlestir, degerOku, type Deger, type Kayit, type Kayitlar } from './kayitTemel'
 
 const BOS: Kayitlar = { satir: {}, bekleyen: {}, kisiler: {} }
 let hal = BOS
@@ -28,17 +23,7 @@ export const useKayitlar = () =>
     () => hal,
   )
 
-export const degerOku = (k: Kayitlar, anahtar: string): Deger | undefined => k.bekleyen[anahtar]?.deger ?? k.satir[anahtar]?.deger
 export const bekleyenVar = () => Object.keys(hal.bekleyen).length > 0
-
-/** Gelen satırlardan yalnız eldekinden yeni olanlar alınır. */
-export function birlestir(eski: Record<string, Kayit>, gelen: Kayit[]): Record<string, Kayit> {
-  const yeni = gelen.filter((g) => {
-    const e = eski[g.anahtar]
-    return !e || Date.parse(g.zaman) > Date.parse(e.zaman)
-  })
-  return yeni.length ? { ...eski, ...Object.fromEntries(yeni.map((y) => [y.anahtar, y])) } : eski
-}
 
 function al(gelen: Kayit[]) {
   const satir = birlestir(hal.satir, gelen)

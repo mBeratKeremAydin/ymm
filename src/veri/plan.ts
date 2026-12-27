@@ -1,6 +1,6 @@
 // Plan düzenleme. Asıl program değişmez; her değişiklik ayrı bir işlem olarak saklanır ve sırayla üzerine uygulanır.
 import type { Gun, GunKonu, Icerik } from './icerik'
-import { degerOku, kayitYaz, type Kayitlar } from './kayit'
+import { degerOku, type Kayitlar } from './kayitTemel'
 import { promptUyarla } from './prompt'
 import { kapsar } from './takvim'
 
@@ -30,15 +30,6 @@ export function islemler(k: Kayitlar): KayitliIslem[] {
   return [...ad]
     .map((anahtar) => ({ ...(degerOku(k, anahtar) as unknown as Islem), anahtar }))
     .sort((a, b) => a.an - b.an || (a.anahtar < b.anahtar ? -1 : 1))
-}
-
-export function islemYaz(i: Omit<Islem, 'an'>): string {
-  const anahtar = `plan:${crypto.randomUUID()}`
-  kayitYaz(anahtar, { ...i, an: Date.now() })
-  return anahtar
-}
-export function geriAl({ anahtar, ...i }: KayitliIslem, kim: string) {
-  kayitYaz(anahtar, { ...i, geri: kim })
 }
 
 const TUR_SIRASI = { konu: 0, kamp: 1, haftasonu: 2, tatil: 3 }

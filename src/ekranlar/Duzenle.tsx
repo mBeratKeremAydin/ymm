@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { Gun } from '../veri/icerik'
-import { geriAl, geriAlinirMi, hedefBak, islemler, islemYaz, planUygula, saatYazisi, sirasiBozulan, type Hedef, type Islem } from '../veri/plan'
+import { geriAl, islemYaz } from '../veri/planYaz'
+import { geriAlinirMi, hedefBak, islemler, planUygula, saatYazisi, sirasiBozulan, type Hedef, type Islem } from '../veri/plan'
 import { eksikKonular } from '../veri/ilerleme'
 import { useKayitlar } from '../veri/kayit'
 import { gunAy, kisaTarih, saatYaz, zamanYaz } from '../veri/takvim'

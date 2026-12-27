@@ -1,5 +1,5 @@
 import type { Gun, GunKonu } from './icerik'
-import { degerOku, type Kayitlar } from './kayit'
+import { degerOku, type Kayitlar } from './kayitTemel'
 
 export interface Adim { anahtar: string; ad: string }
 export type GunHali = 'bos' | 'yarim' | 'tamam'
