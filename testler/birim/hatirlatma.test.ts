@@ -66,7 +66,7 @@ describe('hatırlatma saatleri', () => {
   it.runIf(existsSync('yerel/notrle.json'))('gerçek program: 5 dakikalık turlarla bütün program', async () => {
     // @ts-expect-error düz JavaScript modülü
     const h = (await import('../../araclar/icerik.mjs')).icerikHazirla()
-    const i = { program: h.genel.find((g: { ad: string }) => g.ad === 'program').veri, konular: {}, gunler: h.gunler.map((g: { veri: Gun }) => ({ ...bos, konular: [], ...g.veri, id: g.veri.tarih })) } as Icerik
+    const i = { program: h.genel.find((g: { ad: string }) => g.ad === 'program').veri, konular: {}, gunler: h.gunler.map((g: { veri: Gun }) => ({ ...bos, konular: [], ...(g.veri as Partial<Gun>), id: g.veri.tarih })) } as unknown as Icerik
     const defter = new Set<string>()
     for (let t = Date.parse('2026-12-27T21:00:00Z'); t < Date.parse('2027-04-10T21:00:00Z'); t += 300_000) {
       const s = new Date(t).toISOString().slice(11, 16)
