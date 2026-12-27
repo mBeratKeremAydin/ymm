@@ -41,6 +41,7 @@ const gun = (tarih: string, ek: object = {}) => ({
   kaynaklar: [{ konu: 'A1', tur: 'not', ad: 'Birinci kaynak', kaynak: 'X', aralik: '1', dosya: 1, sayfa: 2 }],
   sorular: [{ id: 'A2026-1#2', konu: 'A1', dosya: 4, sayfa: 3 }, { id: 'B2025-2#1.a', konu: 'A2', dosya: 4, sayfa: 1 }],
   kurs_sorulari: [{ no: '6', konu: 'A2', dosya: 4, sayfa: 2 }],
+  gun_basi_promptu: `Başlangıç ${tarih}`,
   gun_sonu_promptu: `Rapor isteği ${tarih}`,
   ...ek,
 })
@@ -51,7 +52,7 @@ export function ornekIcerik(surum = 'bir'): SahteIcerik {
       gun('2026-12-28'),
       gun('2026-12-29'),
       { tarih: '2027-01-01', gun: 'Cuma', tur: 'tatil', etiket: 'Yılbaşı tatili' },
-      gun('2027-01-02', { tur: 'haftasonu', bitis: '2027-01-03', gun_sonu_promptu: undefined }),
+      gun('2027-01-02', { tur: 'haftasonu', bitis: '2027-01-03', gun_basi_promptu: undefined, gun_sonu_promptu: undefined }),
       gun('2027-01-04', { ders: ['B'], ders_adi: 'İkinci Ders' }),
       gun('2027-04-09', { tur: 'kamp', baslik: 'Son bakış', tur_no: 2, ders: ['A', 'B'] }),
     ],

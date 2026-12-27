@@ -25,6 +25,7 @@ export interface Gun {
   kaynaklar: Kaynak[]
   sorular: SoruBag[]
   kurs_sorulari: KursSoruBag[]
+  gun_basi_promptu?: string
   gun_sonu_promptu?: string
 }
 export interface Konu {

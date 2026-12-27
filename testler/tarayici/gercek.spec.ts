@@ -44,11 +44,13 @@ test('bütün günler açılır, bütün bağlar var olan sayfaya gider', async 
     await page.waitForFunction((y) => document.querySelector(`.dosyalar a[href^="#/gun/${y}/"]`), g.tarih)
     const s = await page.evaluate(() => ({
       baglar: [...document.querySelectorAll<HTMLAnchorElement>('main a[href*="/dosya/"]')].map((a) => a.getAttribute('href')!),
+      promptlar: [...document.querySelectorAll('.prompt pre')].map((p) => p.textContent),
       konu: document.querySelectorAll('.konu').length,
       icsiz: document.querySelectorAll('.konu:not(:has(.konu-ic))').length,
       tasma: document.documentElement.scrollWidth > innerWidth,
     }))
     expect(s, g.tarih).toMatchObject({ konu: (g.konular as unknown[]).length, icsiz: 0, tasma: false })
+    expect(s.promptlar, g.tarih).toEqual(g.tur === 'haftasonu' ? [] : [g.gun_basi_promptu, g.gun_sonu_promptu])
     const beklenen = ['dosyalar', 'kaynaklar', 'sorular', 'kurs_sorulari'].reduce((a, k) => a + ((g[k] as unknown[])?.length ?? 0), 0)
     expect(s.baglar.length, g.tarih).toBe(beklenen)
     for (const b of s.baglar) {

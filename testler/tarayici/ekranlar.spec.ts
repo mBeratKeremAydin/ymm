@@ -57,12 +57,15 @@ test('gün içinden kaynağa gidilir, doğru sayfa açılır, geri dönülür', 
   expect(kayit.inen).toEqual(['2026-12-28/1.pdf', '2026-12-28/4.pdf'])
 })
 
-test('gün sonu promptu kopyalanır', async ({ page, context }, bilgi) => {
+test('gün başı ve gün sonu promptları kopyalanır', async ({ page, context }, bilgi) => {
   if (bilgi.project.name !== 'iphone') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await ac(page, '2026-12-28T06:00:00Z')
-  await page.getByRole('button', { name: 'Gün sonu promptunu kopyala' }).click()
-  await expect(page.getByRole('button', { name: 'Kopyalandı' })).toBeVisible()
-  if (bilgi.project.name !== 'iphone') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Rapor isteği 2026-12-28')
+  for (const [ad, metin] of [['Gün başı', 'Başlangıç 2026-12-28'], ['Gün sonu', 'Rapor isteği 2026-12-28']]) {
+    await page.getByRole('button', { name: `${ad} promptunu kopyala` }).click()
+    await expect(page.getByRole('button', { name: `${ad} promptunu kopyala` })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Kopyalandı' }).first()).toBeVisible()
+    if (bilgi.project.name !== 'iphone') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(metin)
+  }
 })
 
 test('günün dosyaları bilgisayara adlarıyla iner', async ({ page }, bilgi) => {

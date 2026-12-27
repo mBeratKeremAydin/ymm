@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { Gun } from '../veri/icerik'
 import { dosyalariVer, gunuHazirla, paylasilir } from '../veri/paket'
 import { saatYaz, soruAdi } from '../veri/takvim'
@@ -89,36 +89,52 @@ function Sorular({ gun }: { gun: Gun }) {
   )
 }
 
+function Prompt({ baslik, metin, dugme, children }: { baslik: string; metin: string; dugme: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id}>{baslik}</h2>
+      <p>{children}</p>
+      <Kopyala metin={metin}>{dugme}</Kopyala>
+      <details className="prompt">
+        <summary>Metni gör</summary>
+        <pre>{metin}</pre>
+      </details>
+    </section>
+  )
+}
+
 export function GunIcerigi({ gun }: { gun: Gun }) {
   const { icerik } = useOrtam()
   if (gun.tur === 'tatil') return <p>Bu gün için çalışma yok.</p>
   const saat = gun.konular.reduce((a, k) => a + (k.net_saat ?? 0), 0)
   return (
-    <div className="gun-duzen">
-      <section aria-labelledby="konular">
-        <h2 id="konular">
-          {gun.tur === 'haftasonu' ? 'Haftanın konuları' : 'Konular'} {saat > 0 && <span className="soluk">({saatYaz(saat)})</span>}
-        </h2>
-        {gun.bos_saat && <p>Bugün {saatYaz(gun.bos_saat)} boş, eksik kalan bir konuya ayrılabilir.</p>}
-        {gun.konular.map((k, i) => (
-          <KonuKarti key={`${gun.tarih}-${k.kod}`} gun={gun} sira={k} konu={icerik.konular[k.kod]} acik={i === 0 && gun.konular.length < 4} />
-        ))}
-      </section>
-      <div>
-        <Dosyalar gun={gun} />
-        <Sorular gun={gun} />
-        {gun.gun_sonu_promptu && (
-          <section aria-labelledby="gunsonu">
-            <h2 id="gunsonu">Gün sonu raporu</h2>
-            <p>Ders bitince bu metni o günkü Gemini sohbetine yapıştır. Gemini raporu PDF olarak verir.</p>
-            <Kopyala metin={gun.gun_sonu_promptu}>Gün sonu promptunu kopyala</Kopyala>
-            <details className="prompt">
-              <summary>Metni gör</summary>
-              <pre>{gun.gun_sonu_promptu}</pre>
-            </details>
-          </section>
-        )}
+    <>
+      {gun.gun_basi_promptu && (
+        <Prompt baslik="Derse başlarken" metin={gun.gun_basi_promptu} dugme="Gün başı promptunu kopyala">
+          Gemini’de yeni bir sohbet aç, günün dosyalarını ekle ve bu metni yapıştır.
+        </Prompt>
+      )}
+      <div className="gun-duzen">
+        <section aria-labelledby="konular">
+          <h2 id="konular">
+            {gun.tur === 'haftasonu' ? 'Haftanın konuları' : 'Konular'} {saat > 0 && <span className="soluk">({saatYaz(saat)})</span>}
+          </h2>
+          {gun.bos_saat && <p>Bugün {saatYaz(gun.bos_saat)} boş, eksik kalan bir konuya ayrılabilir.</p>}
+          {gun.konular.map((k, i) => (
+            <KonuKarti key={`${gun.tarih}-${k.kod}`} gun={gun} sira={k} konu={icerik.konular[k.kod]} acik={i === 0 && gun.konular.length < 4} />
+          ))}
+        </section>
+        <div>
+          <Dosyalar gun={gun} />
+          <Sorular gun={gun} />
+          {gun.gun_sonu_promptu && (
+            <Prompt baslik="Gün sonu raporu" metin={gun.gun_sonu_promptu} dugme="Gün sonu promptunu kopyala">
+              Ders bitince bu metni aynı Gemini sohbetine yapıştır. Gemini raporu PDF olarak verir.
+            </Prompt>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
