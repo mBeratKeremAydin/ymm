@@ -155,6 +155,18 @@ progress::-webkit-progress-bar { background: var(--yuzey); }
 progress::-webkit-progress-value { background: var(--renk, var(--ana)); }
 progress::-moz-progress-bar { background: var(--renk, var(--ana)); }
 
+.rapor { background: var(--yuzey); border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0; }
+.rapor h2 { margin-top: 0; }
+.rapor h3 { margin: 1rem 0 .3rem; }
+.rapor ul { list-style: none; padding: 0; margin: 0; }
+.rapor li { padding: .45rem 0; border-bottom: 1px solid var(--cizgi); overflow-wrap: anywhere; }
+.rapor li em { font-style: normal; color: var(--soluk); }
+.rapor .dugmeler { margin-top: 1rem; }
+.rapor-satir { display: grid; gap: .5rem; padding: .6rem 0 .9rem; border-bottom: 1px solid var(--cizgi); }
+.rapor-satir input, .rapor-satir select { width: 100%; }
+.dosya-sec input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.dosya-sec:focus-within { outline: 3px solid var(--ana); outline-offset: 3px; }
+
 /* Plan */
 .secenekler { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-bottom: 1.25rem; }
 .secenekler label span { margin-right: .5rem; }

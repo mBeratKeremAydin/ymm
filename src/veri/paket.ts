@@ -4,17 +4,25 @@ import type { Gun, GunDosya } from './icerik'
 const ALAN = 'ymm-paketler'
 const adres = (gun: string, d: GunDosya) => `${location.origin}/ymm-paket/${gun}/${d.no}-${d.boyut}.pdf`
 
+const pdfYaniti = (b: Blob) => new Response(b, { headers: { 'content-type': 'application/pdf' } })
+
 /** Dosyayı cihazdan, yoksa sunucudan getirir. İnen dosya saklanır, ikinci kez indirilmez. */
-export async function dosyaGetir(gun: string, d: GunDosya): Promise<Blob> {
+async function getir(alanAdi: string, yol: string, saklama: string): Promise<Blob> {
   const alan = await caches.open(ALAN).catch(() => null)
-  const var_ = await alan?.match(adres(gun, d))
+  const var_ = await alan?.match(saklama)
   if (var_) return var_.blob()
-  const { data, error } = await vt.storage.from('paketler').download(`${gun}/${d.no}.pdf`)
+  const { data, error } = await vt.storage.from(alanAdi).download(yol)
   if (error) throw error
   // Yer kalmadıysa saklanamaz ama dosya yine açılır.
-  await alan?.put(adres(gun, d), new Response(data, { headers: { 'content-type': 'application/pdf' } })).catch(() => undefined)
+  await alan?.put(saklama, pdfYaniti(data)).catch(() => undefined)
   return data
 }
+export const dosyaGetir = (gun: string, d: GunDosya) => getir('paketler', `${gun}/${d.no}.pdf`, adres(gun, d))
+
+const raporAdresi = (gun: string, id: string) => `${location.origin}/ymm-rapor/${gun}/${id}.pdf`
+export const raporGetir = (gun: string, id: string) => getir('raporlar', `${gun}/${id}.pdf`, raporAdresi(gun, id))
+/** Yeni yüklenen rapor yeniden indirilmesin. */
+export const raporSakla = (gun: string, id: string, b: Blob) => caches.open(ALAN).then((a) => a.put(raporAdresi(gun, id), pdfYaniti(b))).catch(() => undefined)
 
 export const paketleriSil = () => caches.delete(ALAN).catch(() => false)
 

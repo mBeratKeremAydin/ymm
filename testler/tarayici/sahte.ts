@@ -6,7 +6,7 @@ export const KISILER = [
   { kullanici: '22222222-2222-4222-8222-222222222222', ad: 'İkinci', rol: 'takipci' },
 ]
 interface Satir { anahtar: string; deger: object; kullanici: string; zaman: string }
-export const ortakKur = () => ({ satir: new Map<string, Satir>(), bagli: new Set<{ ws: WebSocketRoute; yolla: (s: Satir) => void }>() })
+export const ortakKur = () => ({ satir: new Map<string, Satir>(), raporlar: new Map<string, Buffer>(), bagli: new Set<{ ws: WebSocketRoute; yolla: (s: Satir) => void }>() })
 export type Ortak = ReturnType<typeof ortakKur>
 
 /** Sunucunun yerine geçer; testler gerçek kayıtlara dokunmaz. */
@@ -14,7 +14,7 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
   const ortak = secenek.ortak ?? ortakKur()
   const KISI = KISILER[secenek.sira ?? 0]!.kullanici
   const icerik = secenek.icerik ?? ornekIcerik()
-  const kayit = { abone: null as Record<string, string> | null, deneme: 0, inen: [] as string[], kapali: false, icerik, ortak }
+  const kayit = { abone: null as Record<string, string> | null, deneme: 0, inen: [] as string[], raporlar: ortak.raporlar, kapali: false, icerik, ortak }
   const jeton = ['{"alg":"none"}', JSON.stringify({ sub: KISI, role: 'authenticated', exp: 4102444800 }), 'x'].map((p) => Buffer.from(p).toString('base64url')).join('.')
   const user = { id: KISI, aud: 'authenticated', email: 'deneme@ornek.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
   // Gerçek sunucunun canlı bağlantısı gibi: kayıt değişince bağlı herkese gönderir.
@@ -59,6 +59,15 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
       const ad = new URL(r.request().url()).searchParams.get('ad')?.replace('eq.', '')
       return ver(200, tablo === 'genel' ? { veri: icerik.genel[ad!] } : icerik[tablo].map((veri) => ({ veri })))
     }
+    const rapor = /\/raporlar\/(.+\.pdf)$/.exec(yol)?.[1]
+    if (rapor && r.request().method() === 'POST') {
+      if (ortak.raporlar.has(rapor)) return ver(400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' })
+      // Tarayıcı dosyayı form içinde yollar; PDF'in kendisi içinden ayrılır.
+      const g = r.request().postDataBuffer() ?? Buffer.alloc(0)
+      ortak.raporlar.set(rapor, g.subarray(Math.max(0, g.indexOf('%PDF')), g.lastIndexOf('%%EOF') + 5))
+      return ver(200, { Key: rapor })
+    }
+    if (rapor) return ortak.raporlar.has(rapor) ? r.fulfill({ status: 200, body: ortak.raporlar.get(rapor)!, headers: { ...cors, 'content-type': 'application/pdf' } }) : ver(404, {})
     const dosya = /\/paketler\/(.+\.pdf)$/.exec(yol)?.[1]
     if (dosya) {
       kayit.inen.push(dosya)

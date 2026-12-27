@@ -2,7 +2,9 @@ import { useKayitlar } from '../veri/kayit'
 import { ilerleme } from '../veri/ilerleme'
 import { sonYediGun, sureler, sureTarihi, sureYaz, toplamMs } from '../veri/sure'
 import { bugunTarih, gunEkle, kisaTarih } from '../veri/takvim'
-import { useOrtam } from './ortak'
+import { gunYolu } from '../yol'
+import { raporlar } from '../veri/rapor'
+import { gunKisa, useOrtam } from './ortak'
 import { useSimdi } from './Sayac'
 
 const yuzde = (b: number, t: number) => (t ? Math.floor((b / t) * 100) : 0)
@@ -20,6 +22,7 @@ export function Ilerleme() {
   const { icerik, tarih } = useOrtam()
   const k = useKayitlar()
   const simdi = useSimdi()
+  const rapor = raporlar(k).sort((a, b) => b.gun.localeCompare(a.gun))
   const i = ilerleme(icerik, k, tarih)
   // Açık unutulmuş sayaç toplamı şişirmesin.
   const hepsi = sureler(k).filter((s) => s.bit !== undefined || (sureTarihi(s) === bugunTarih(new Date(simdi)) && simdi - s.bas < 6 * 3_600_000))
@@ -40,6 +43,23 @@ export function Ilerleme() {
         </ul>
         {i.atlanan > 0 && <p>Atlanan gün: {i.atlanan}</p>}
       </section>
+      {rapor.length > 0 && (
+        <section aria-labelledby="raporlar">
+          <h2 id="raporlar">Raporlar <span className="soluk">({rapor.length})</span></h2>
+          <ul className="baglar">
+            {rapor.map((r) => {
+              const g = icerik.gunler.find((x) => x.id === r.gun)
+              return (
+                <li key={r.anahtar}>
+                  <a href={gunYolu(r.gun)}>
+                    <span>{kisaTarih(g?.tarih ?? r.gun)}{g && `, ${gunKisa(icerik, g)}`}</span> <small>{r.zor.length} zorlanılan, {r.soru.length} soru</small>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
       <section aria-labelledby="sure-ilerleme">
         <h2 id="sure-ilerleme">Çalışma süresi</h2>
         <p>

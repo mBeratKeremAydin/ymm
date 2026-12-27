@@ -19,6 +19,7 @@ import { bugunTarih } from './veri/takvim'
 import { useKonum, useYol } from './yol'
 
 const Dosya = lazy(() => import('./ekranlar/Dosya').then((m) => ({ default: m.Dosya })))
+const RaporDosya = lazy(() => import('./ekranlar/Dosya').then((m) => ({ default: m.RaporDosya })))
 
 type Hal = { ad: 'bakiliyor' } | { ad: 'giris' } | { ad: 'yetkisiz' } | { ad: 'baglanti' } | { ad: 'ici'; uye: Uye; icerik: Icerik }
 
@@ -156,6 +157,14 @@ export function Uygulama() {
     )
 
   const [a, b, c, no] = yol.parca
+  if (a === 'gun' && b && c === 'rapor' && no)
+    return (
+      <OrtamBaglami value={ortam}>
+        <Suspense fallback={<p role="status" className="bekle">Rapor açılıyor…</p>}>
+          <RaporDosya key={no} gun={b} id={no} />
+        </Suspense>
+      </OrtamBaglami>
+    )
   if (a === 'gun' && b && c === 'dosya')
     return (
       <OrtamBaglami value={ortam}>

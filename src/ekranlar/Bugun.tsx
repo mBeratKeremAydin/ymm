@@ -3,6 +3,7 @@ import type { Gun } from '../veri/icerik'
 import { useKayitlar } from '../veri/kayit'
 import { durumBul, kapsar, kisaTarih, neZaman, uzunTarih } from '../veri/takvim'
 import { gunYolu } from '../yol'
+import { raporlar } from '../veri/rapor'
 import { saatYazisi } from '../veri/plan'
 import { Duzenle } from './Duzenle'
 import { KacanGun } from './KacanGun'
@@ -93,7 +94,7 @@ export function GunListesi({ gunler }: { gunler: Gun[] }) {
               {g.tur === 'konu' && <span>{g.konular.map((k) => `${k.kod} ${k.baslik}`).join(', ')}</span>}
               {g.baslik && <span>{g.baslik}</span>}
             </span>
-            {isaret && <em className="hal">{isaret.isaret} {isaret.ad}</em>}
+            {isaret && <em className="hal">{isaret.isaret} {isaret.ad}{raporlar(kayitlar, g.id).length > 0 && ', rapor var'}</em>}
           </>
         )
         return (

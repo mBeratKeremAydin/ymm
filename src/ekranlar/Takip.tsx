@@ -3,6 +3,7 @@ import { adimlar, yapildi } from '../veri/adim'
 import type { Gun } from '../veri/icerik'
 import { degerOku, kayitYaz, useKayitlar, type Kayitlar } from '../veri/kayit'
 import { mesgul } from '../veri/guncelle'
+import { raporlar } from '../veri/rapor'
 import { zamanYaz } from '../veri/takvim'
 import { useOrtam } from './ortak'
 
@@ -32,6 +33,9 @@ export function Yapilacaklar({ gun }: { gun: Gun }) {
           )
         })}
       </ul>
+      {gun.gun_sonu_promptu && !raporlar(k, gun.id).length && (
+        <button className="ikincil" onClick={() => document.getElementById('rapor-yukle')?.scrollIntoView({ block: 'center' })}>Raporu yükle</button>
+      )}
     </section>
   )
 }

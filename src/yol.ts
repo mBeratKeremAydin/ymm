@@ -25,6 +25,7 @@ export function useKonum(ham: string) {
   }, [ham])
 }
 
+export const raporYolu = (gun: string, id: string) => `#/gun/${gun}/rapor/${id}`
 export const gunYolu = (t: string) => `#/gun/${t}`
 /** Dosya başka günün paketindeyse `sayfaGunu` geri dönülecek günü taşır. */
 export function dosyaYolu(gun: string, no: number, sayfa = 1, sayfaGunu = gun) {

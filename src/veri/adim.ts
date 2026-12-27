@@ -14,7 +14,7 @@ export function adimlar(g: Gun): Adim[] {
   return [
     ...g.konular.map((k) => ({ anahtar: konuAnahtari(g, k), ad: `${k.kod} ${k.baslik}${k.bolum === 'ilk' ? ' (ilk bölüm)' : k.bolum === 'devam' ? ' (devamı)' : ''}` })),
     ...(g.sorular.length + g.kurs_sorulari.length ? [a('soru', 'Çıkmış sorular')] : []),
-    a('rapor', 'Gün sonu raporu alındı'),
+    a('rapor', 'Gün sonu raporu yüklendi'),
   ]
 }
 

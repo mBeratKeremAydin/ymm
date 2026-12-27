@@ -60,7 +60,24 @@ do $$ begin
   insert into sonuc values ('üye pakete dosya koyamaz', false);
 exception when insufficient_privilege then insert into sonuc values ('üye pakete dosya koyamaz', true); end $$;
 
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('raporlar', '2000-01-01/0123456789abcdef.pdf');
+  insert into sonuc values ('üye rapor ekler', true);
+exception when insufficient_privilege then insert into sonuc values ('üye rapor ekler', false); end $$;
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('raporlar', 'baska/ad.pdf');
+  insert into sonuc values ('rapor başka adla eklenemez', false);
+exception when insufficient_privilege then insert into sonuc values ('rapor başka adla eklenemez', true); end $$;
+with d as (update storage.objects set name = '2000-01-01/ffffffffffffffff.pdf' where bucket_id = 'raporlar' and name like '2000-%' returning 1)
+insert into sonuc select 'rapor değiştirilemez', count(*) = 0 from d;
+insert into sonuc select 'üye raporu görür', count(*) = 1 from storage.objects where bucket_id = 'raporlar' and name like '2000-%';
+
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}';
+insert into sonuc select 'üye olmayan rapor göremez', count(*) = 0 from storage.objects where bucket_id = 'raporlar';
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('raporlar', '2000-01-02/0123456789abcdef.pdf');
+  insert into sonuc values ('üye olmayan rapor ekleyemez', false);
+exception when insufficient_privilege then insert into sonuc values ('üye olmayan rapor ekleyemez', true); end $$;
 insert into sonuc select 'üye olmayan hesap üyeleri göremez', count(*) = 0 from public.uyeler;
 insert into sonuc select 'üye olmayan hesap cihaz göremez', count(*) = 0 from public.bildirim_aboneligi;
 do $$ begin
@@ -91,6 +108,7 @@ do $$ begin
   insert into sonuc values ('girişsiz kayıt okunamaz', false);
 exception when insufficient_privilege then insert into sonuc values ('girişsiz kayıt okunamaz', true); end $$;
 insert into sonuc select 'girişsiz paket görülmez', count(*) = 0 from storage.objects where bucket_id = 'paketler';
+insert into sonuc select 'girişsiz rapor görülmez', count(*) = 0 from storage.objects where bucket_id = 'raporlar';
 reset role;
 select ad, gecti from sonuc;
 rollback;

@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { dosyaAdi, dosyaGetir, dosyalariVer } from '../veri/paket'
+import { useKayitlar } from '../veri/kayit'
+import { dosyaAdi, dosyaGetir, dosyalariVer, raporGetir } from '../veri/paket'
+import { pdfAc } from '../veri/pdf'
+import { raporlar } from '../veri/rapor'
 import { gunYolu } from '../yol'
 import { useOrtam } from './ortak'
 
 interface Belge { pdf: PDFDocumentProxy; oranlar: number[]; dosya: File }
 
 async function belgeAc(veri: Blob, ad: string): Promise<Belge> {
-  const [pdfjs, isci] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.min.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')])
-  pdfjs.GlobalWorkerOptions.workerSrc = isci.default
-  const pdf = await pdfjs.getDocument({ data: await veri.arrayBuffer(), wasmUrl: `${import.meta.env.BASE_URL}pdf-coz/` }).promise
+  const pdf = await pdfAc(veri)
   const oranlar = await Promise.all(
     Array.from({ length: pdf.numPages }, async (_, i) => {
       const g = (await pdf.getPage(i + 1)).getViewport({ scale: 1 })
@@ -76,8 +77,22 @@ function Sayfa({ pdf, no, oran, genislik }: { pdf: PDFDocumentProxy; no: number;
 
 export function Dosya({ gunTarihi, no, sayfa, donus }: { gunTarihi: string; no: number; sayfa: number; donus: string }) {
   const { asil } = useOrtam()
-  const gun = asil.gunler.find((g) => g.id === gunTarihi)
-  const d = gun?.dosyalar.find((x) => x.no === no)
+  const d = asil.gunler.find((g) => g.id === gunTarihi)?.dosyalar.find((x) => x.no === no)
+  const getir = useCallback(() => dosyaGetir(gunTarihi, d!), [gunTarihi, d])
+  if (!d) return <Bulunamadi donus={donus} />
+  return <Okuyucu baslik={d.ad} dosyaAd={dosyaAdi(gunTarihi, d)} sayfaSayisi={d.sayfa} getir={getir} sayfa={sayfa} donus={donus} />
+}
+
+export function RaporDosya({ gun, id }: { gun: string; id: string }) {
+  const r = raporlar(useKayitlar(), gun).find((x) => x.id === id)
+  const getir = useCallback(() => raporGetir(gun, id), [gun, id])
+  if (!r) return <Bulunamadi donus={gun} />
+  return <Okuyucu baslik="Gün sonu raporu" dosyaAd={`${gun} Gün Sonu Raporu.pdf`} sayfaSayisi={r.sayfa} getir={getir} sayfa={1} donus={gun} />
+}
+
+const Bulunamadi = ({ donus }: { donus: string }) => <p role="alert" className="bekle">Bu dosya bulunamadı. <a href={gunYolu(donus)}>Güne dön</a></p>
+
+function Okuyucu({ baslik, dosyaAd, sayfaSayisi, getir, sayfa, donus }: { baslik: string; dosyaAd: string; sayfaSayisi: number; getir: () => Promise<Blob>; sayfa: number; donus: string }) {
   const [belge, setBelge] = useState<Belge>()
   const [hata, setHata] = useState('')
   const [deneme, setDeneme] = useState(0)
@@ -88,14 +103,13 @@ export function Dosya({ gunTarihi, no, sayfa, donus }: { gunTarihi: string; no: 
   const gidildi = useRef(false)
 
   useEffect(() => {
-    if (!d) return
     let iptal = false
     let acilan: Belge | undefined
     setBelge(undefined)
     setHata('')
     gidildi.current = false
-    dosyaGetir(gunTarihi, d)
-      .then((v) => belgeAc(v, dosyaAdi(gunTarihi, d)))
+    getir()
+      .then((v) => belgeAc(v, dosyaAd))
       .then((b) => {
         acilan = b
         if (iptal) void b.pdf.loadingTask.destroy()
@@ -106,7 +120,7 @@ export function Dosya({ gunTarihi, no, sayfa, donus }: { gunTarihi: string; no: 
       iptal = true
       void acilan?.pdf.loadingTask.destroy()
     }
-  }, [gunTarihi, d, deneme])
+  }, [getir, dosyaAd, deneme])
 
   useEffect(() => {
     const olc = () => alan.current && setGenislik(Math.min(alan.current.clientWidth - 16, 900) * yakinlik)
@@ -131,13 +145,12 @@ export function Dosya({ gunTarihi, no, sayfa, donus }: { gunTarihi: string; no: 
     if (s >= 0) setSimdi(s + 1)
   }
 
-  if (!d) return <p role="alert">Bu dosya bulunamadı. <a href={gunYolu(donus)}>Güne dön</a></p>
   return (
     <div className="okuyucu">
       <div className="okuyucu-ust">
         <a href={gunYolu(donus)} aria-label="Güne dön">←</a>
-        <strong>{d.ad}</strong>
-        <span className="sayfa-no" aria-live="polite">{simdi}/{d.sayfa}</span>
+        <strong>{baslik}</strong>
+        <span className="sayfa-no" aria-live="polite">{simdi}/{sayfaSayisi}</span>
         <button aria-label="Küçült" disabled={yakinlik <= 1} onClick={() => setYakinlik((y) => Math.max(1, y - 0.5))}>−</button>
         <button aria-label="Büyüt" disabled={yakinlik >= 3} onClick={() => setYakinlik((y) => Math.min(3, y + 0.5))}>+</button>
         <button disabled={!belge} onClick={() => belge && dosyalariVer([belge.dosya]).catch(() => setHata('Dosya kaydedilemedi.'))}>Kaydet</button>
