@@ -9,11 +9,9 @@ import { dosyaYolu, raporYolu } from '../yol'
 import { HaftaOzeti, KampZorluklari } from './Hafta'
 import { SoruIsareti } from './SoruIsareti'
 import { KonuKarti } from './KonuKarti'
-import { Kopyala, useOrtam } from './ortak'
+import { Kopyala, mb, useOrtam } from './ortak'
 import { GunRaporlari, RaporYukle } from './Rapor'
 import { Notlar, TekrarSorusu, Yapilacaklar } from './Takip'
-
-const mb = (b: number) => (b < 100_000 ? '0,1' : (b / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })) + ' MB'
 
 function Dosyalar({ gun, raporlar = [] }: { gun: Gun; raporlar?: (EkRapor & { boyut: number })[] }) {
   const [ilerleme, setIlerleme] = useState<number>()

@@ -2,6 +2,7 @@ import { SURUM } from '../ayar'
 import { kayitYaz, useKayitlar } from '../veri/kayit'
 import { genelSaat, saatYazisi } from '../veri/plan'
 import { SaatSec } from './Duzenle'
+import { Internetsiz, Yedek } from './Internetsiz'
 import { Bildirimler, CihazaKur } from './Kurulum'
 import { useOrtam } from './ortak'
 
@@ -18,6 +19,8 @@ export function Ayarlar({ cik }: { cik: () => void }) {
         <SaatSec key={saatYazisi(genel)} saat={genel} dugme="Ders saatini kaydet" kaydet={(s) => kayitYaz('ayar:saat', { ...s })} />
       </section>
       <Bildirimler />
+      <Internetsiz />
+      <Yedek />
       <section aria-labelledby="hesap">
         <h2 id="hesap">Hesap</h2>
         <p>{uye.ad} olarak girdin.</p>

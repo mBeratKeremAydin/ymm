@@ -9,6 +9,8 @@ export interface Ortam { asil: Icerik; icerik: Icerik; tarih: string; uye: Uye }
 export const OrtamBaglami = createContext<Ortam | null>(null)
 export const useOrtam = () => useContext(OrtamBaglami)!
 
+export const mb = (b: number) => (b < 100_000 ? '0,1' : (b / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })) + ' MB'
+
 export const TUR_ADI = { konu: 'Ders günü', haftasonu: 'Genel tekrar', kamp: 'Kamp', tatil: 'Tatil' } as const
 
 export const HAL = { tamam: { isaret: '✓', ad: 'Yapıldı' }, yarim: { isaret: '◐', ad: 'Yarım' }, bos: { isaret: '○', ad: 'Yapılmadı' } } as const

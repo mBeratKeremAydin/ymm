@@ -1,12 +1,13 @@
 // Uygulama açılınca, öne gelince ve yarım saatte bir yeni sürüme bakar, sonra kendini yeniler.
-const mesguller = new Set<string>()
+const mesguller = new Set<symbol>()
 
 /** Kaydedilmemiş yazı varken çağrılır; dönen işlev meşguliyeti kaldırır. */
 export function mesgul(ad: string) {
-  mesguller.add(ad)
+  const im = Symbol(ad)
+  mesguller.add(im)
   return () => {
-    mesguller.delete(ad)
-    dene()
+    // Yazarken her harfte bırakılıp yeniden alınır; arada yenilenmesin diye kısa süre beklenir.
+    if (mesguller.delete(im)) setTimeout(dene, 500)
   }
 }
 

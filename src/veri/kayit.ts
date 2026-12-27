@@ -1,6 +1,7 @@
 // İşaretler ve notlar. Değişiklik önce cihaza yazılır, sonra sunucuya gider; diğer cihazlara anında ulaşır.
 import { useSyncExternalStore } from 'react'
 import { vt } from './baglanti'
+import { mesgul } from './guncelle'
 import { depoOku, depoOnek, depoSil, depoYaz } from './depo'
 
 import { birlestir, type Bekleyen, type Deger, type Kayit, type Kayitlar } from './kayitTemel'
@@ -35,7 +36,8 @@ function al(gelen: Kayit[]) {
 export function kayitYaz(anahtar: string, deger: Deger) {
   const b = { deger, an: Date.now() }
   degis({ bekleyen: { ...hal.bekleyen, [anahtar]: b } })
-  void depoYaz(`bekleyen:${anahtar}`, b)
+  // Cihaza yazılmadan sayfa yenilenmesin.
+  void depoYaz(`bekleyen:${anahtar}`, b).finally(mesgul('kayit'))
   void gonder()
 }
 
