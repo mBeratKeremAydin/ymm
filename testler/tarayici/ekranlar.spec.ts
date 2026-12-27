@@ -118,7 +118,7 @@ test('çıkınca ders içeriği cihazda kalmaz', async ({ page }) => {
   await expect(page.locator('.sayfa-no')).toHaveText('2/3')
   await page.goto(`${site.adres}#/ayarlar`)
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Çıkış yap' }).click()])
-  await expect(page.getByLabel('E-posta')).toBeVisible()
+  await expect(page.getByLabel('Kullanıcı adı')).toBeVisible()
   const kalan = () => page.evaluate(async () => {
     const d = await new Promise<IDBDatabase>((r) => { const i = indexedDB.open('ymm'); i.onsuccess = () => r(i.result) })
     const n = await new Promise<number>((r) => { const i = d.transaction('kayit').objectStore('kayit').count(); i.onsuccess = () => r(i.result) })
@@ -129,5 +129,5 @@ test('çıkınca ders içeriği cihazda kalmaz', async ({ page }) => {
   await page.waitForTimeout(1000)
   expect(await kalan()).toEqual([0, false])
   await page.reload()
-  await expect(page.getByLabel('E-posta')).toBeVisible()
+  await expect(page.getByLabel('Kullanıcı adı')).toBeVisible()
 })

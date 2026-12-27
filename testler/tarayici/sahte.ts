@@ -1,4 +1,5 @@
 import type { BrowserContext, Page, WebSocketRoute } from '@playwright/test'
+import { girisBilgisi } from '../../src/veri/kullaniciAdi'
 import { bul, sade } from '../../src/veri/sade'
 import { ornekIcerik, ornekPdf, type SahteIcerik } from './ornek'
 
@@ -40,7 +41,7 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
     if (kayit.kapali) return r.abort()
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
     if (yol.endsWith('/token')) {
-      if (r.request().postDataJSON().password !== 'dogru-sifre') return ver(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'x' })
+      if (r.request().postDataJSON().password !== (await girisBilgisi('deneme1234')).password) return ver(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'x' })
       return ver(200, { access_token: jeton, refresh_token: 'y', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user })
     }
     if (yol.endsWith('/uyeler')) return ver(200, secenek.uye === false ? [] : new URL(r.request().url()).searchParams.has('kullanici') ? [KISILER.find((k) => k.kullanici === KISI)] : KISILER)
@@ -94,8 +95,7 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
   return kayit
 }
 
-export async function gir(sayfa: Page, sifre = 'dogru-sifre') {
-  await sayfa.getByLabel('E-posta').fill('deneme@ornek.test')
-  await sayfa.getByLabel('Şifre', { exact: true }).fill(sifre)
+export async function gir(sayfa: Page, ad = 'Deneme 1234') {
+  await sayfa.getByLabel('Kullanıcı adı').fill(ad)
   await sayfa.getByRole('button', { name: 'Giriş yap' }).click()
 }

@@ -11,11 +11,11 @@ test.afterEach(() => site.kapat())
 
 test.beforeEach(({ page }) => page.clock.setFixedTime('2026-12-28T06:00:00Z'))
 
-test('yanlış şifre anlatılır, doğru şifre girer, oturum kalır, çıkış çalışır', async ({ page }, bilgi) => {
+test('yanlış ad anlatılır, doğru ad girer, oturum kalır, çıkış çalışır', async ({ page }, bilgi) => {
   await sahteSunucu(page.context())
   await page.goto(site.adres)
-  await gir(page, 'yanlis')
-  await expect(page.getByRole('alert')).toHaveText('E-posta ya da şifre yanlış.')
+  await gir(page, 'baska 999')
+  await expect(page.getByRole('alert')).toHaveText('Bu kullanıcı adı tanınmadı. Yazımını kontrol et.')
   await page.screenshot({ path: `test-results/giris-${bilgi.project.name}.png`, fullPage: true })
   await gir(page)
   await expect(page.getByRole('heading', { name: 'Birinci Ders' })).toBeVisible()
@@ -24,7 +24,7 @@ test('yanlış şifre anlatılır, doğru şifre girer, oturum kalır, çıkış
   await page.screenshot({ path: `test-results/ic-${bilgi.project.name}.png`, fullPage: true })
   await page.getByRole('link', { name: 'Ayarlar' }).click()
   await page.getByRole('button', { name: 'Çıkış yap' }).click()
-  await expect(page.getByLabel('E-posta')).toBeVisible()
+  await expect(page.getByLabel('Kullanıcı adı')).toBeVisible()
 })
 
 test('üye olmayan hesap içeri giremez', async ({ page }) => {

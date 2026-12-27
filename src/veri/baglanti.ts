@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { SUPABASE_ANAHTAR, SUPABASE_URL } from '../ayar'
+import { girisBilgisi } from './kullaniciAdi'
 
 export const vt = createClient(SUPABASE_URL || 'http://localhost', SUPABASE_ANAHTAR || 'yok', {
   auth: { storageKey: 'ymm-oturum', detectSessionInUrl: false },
@@ -19,10 +20,10 @@ export async function uyeyiGetir(kullanici: string): Promise<UyeSonucu> {
   return data ? { uye: data as Uye } : { hata: 'yetkisiz' }
 }
 
-export async function girisYap(eposta: string, sifre: string): Promise<string | null> {
-  const { error } = await vt.auth.signInWithPassword({ email: eposta.trim(), password: sifre })
+export async function girisYap(ad: string): Promise<string | null> {
+  const { error } = await vt.auth.signInWithPassword(await girisBilgisi(ad))
   if (!error) return null
-  if (error.code === 'invalid_credentials') return 'E-posta ya da şifre yanlış.'
+  if (error.code === 'invalid_credentials') return 'Bu kullanıcı adı tanınmadı. Yazımını kontrol et.'
   if (error.status === 429) return 'Çok fazla deneme oldu. Birkaç dakika bekleyip yeniden dene.'
   return 'Giriş yapılamadı. İnternet bağlantını kontrol edip yeniden dene.'
 }
