@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import type { Gun } from '../veri/icerik'
+import { useKayitlar } from '../veri/kayit'
 import { ayAdi, gunEkle, gunFarki, kapsar, kisaTarih } from '../veri/takvim'
 import { gunYolu } from '../yol'
 import { GunListesi } from './Bugun'
-import { gunBasligi, gunRengi, useOrtam } from './ortak'
+import { gunBasligi, gunIsareti, gunRengi, HAL, useOrtam } from './ortak'
 
 const HAFTA = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
 const haftaGunu = (t: string) => (new Date(`${t}T00:00:00Z`).getUTCDay() + 6) % 7
 
 function Ay({ ay, gunler }: { ay: string; gunler: Gun[] }) {
+  const kayitlar = useKayitlar()
   const { icerik, tarih } = useOrtam()
   const ilk = `${ay}-01`
   const sonraki = gunEkle(ilk, 32).slice(0, 7) + '-01'
@@ -29,9 +31,10 @@ function Ay({ ay, gunler }: { ay: string; gunler: Gun[] }) {
           const no = Number(t.slice(8))
           if (!g || g.tur === 'tatil') return <span key={t} className={`${sinif} ${g ? 'tatil' : ''}`} style={stil} title={g?.etiket}>{no}</span>
           const kisa = g.tur === 'haftasonu' ? 'Tekrar' : g.ders.length > 1 ? 'Hepsi' : g.ders[0] && icerik.program.dersler[g.ders[0]]!.kisa
+          const isaret = gunIsareti(g, kayitlar, tarih)
           return (
-            <a key={t} href={gunYolu(t)} className={`${sinif} ${g.tur}`} aria-label={`${kisaTarih(t)}, ${gunBasligi(icerik, g)}`} style={{ ...stil, ['--ders' as string]: gunRengi(icerik, g) }}>
-              {no}
+            <a key={t} href={gunYolu(t)} className={`${sinif} ${g.tur}`} aria-label={`${kisaTarih(t)}, ${gunBasligi(icerik, g)}${isaret ? `, ${isaret.ad}` : ''}`} style={{ ...stil, ['--ders' as string]: gunRengi(icerik, g) }}>
+              {no}{isaret && ` ${isaret.isaret}`}
               <small>{kisa}</small>
             </a>
           )
@@ -63,6 +66,7 @@ export function Plan() {
           </select>
         </label>
       </div>
+      {gorunum === 'takvim' && <p className="soluk">{Object.values(HAL).map((h) => `${h.isaret} ${h.ad}`).join('   ')}</p>}
       {aylar.map((ay) => {
         const g = suzulen.filter((x) => x.tarih.startsWith(ay) || (x.tur === 'tatil' && x.bitis?.startsWith(ay)))
         if (gorunum === 'takvim') return <Ay key={ay} ay={ay} gunler={g} />

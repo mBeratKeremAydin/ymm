@@ -1,14 +1,37 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import type { BrowserContext, Page, WebSocketRoute } from '@playwright/test'
 import { ornekIcerik, ornekPdf, type SahteIcerik } from './ornek'
 
-const KISI = '00000000-0000-4000-8000-000000000001'
+export const KISILER = [
+  { kullanici: '00000000-0000-4000-8000-000000000001', ad: 'Deneme', rol: 'calisan' },
+  { kullanici: '22222222-2222-4222-8222-222222222222', ad: 'İkinci', rol: 'takipci' },
+]
+interface Satir { anahtar: string; deger: object; kullanici: string; zaman: string }
+export const ortakKur = () => ({ satir: new Map<string, Satir>(), bagli: new Set<{ ws: WebSocketRoute; yolla: (s: Satir) => void }>() })
+export type Ortak = ReturnType<typeof ortakKur>
 
 /** Sunucunun yerine geçer; testler gerçek kayıtlara dokunmaz. */
-export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?: boolean; icerik?: SahteIcerik } = {}) {
+export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?: boolean; icerik?: SahteIcerik; ortak?: Ortak; sira?: number } = {}) {
+  const ortak = secenek.ortak ?? ortakKur()
+  const KISI = KISILER[secenek.sira ?? 0]!.kullanici
   const icerik = secenek.icerik ?? ornekIcerik()
-  const kayit = { abone: null as Record<string, string> | null, deneme: 0, inen: [] as string[], kapali: false, icerik }
+  const kayit = { abone: null as Record<string, string> | null, deneme: 0, inen: [] as string[], kapali: false, icerik, ortak }
   const jeton = ['{"alg":"none"}', JSON.stringify({ sub: KISI, role: 'authenticated', exp: 4102444800 }), 'x'].map((p) => Buffer.from(p).toString('base64url')).join('.')
   const user = { id: KISI, aud: 'authenticated', email: 'deneme@ornek.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
+  // Gerçek sunucunun canlı bağlantısı gibi: kayıt değişince bağlı herkese gönderir.
+  await hedef.routeWebSocket('wss://ornek.test/**', (ws) => {
+    if (kayit.kapali) return void ws.close()
+    ws.onMessage((ham) => {
+      const m = JSON.parse(String(ham))
+      const dizi = Array.isArray(m)
+      const [katil, ref, konu, olay, yuk] = dizi ? m : [m.join_ref, m.ref, m.topic, m.event, m.payload]
+      const ver = (o: string, p: unknown, r: string | null = null) => ws.send(JSON.stringify(dizi ? [katil, r, konu, o, p] : { join_ref: katil, ref: r, topic: konu, event: o, payload: p }))
+      if (olay === 'phx_join') {
+        const pg = (yuk.config.postgres_changes as object[]).map((x, i) => ({ id: i + 1, ...x }))
+        ver('phx_reply', { status: 'ok', response: { postgres_changes: pg } }, ref)
+        ortak.bagli.add({ ws, yolla: (record) => !kayit.kapali && ver('postgres_changes', { ids: [1], data: { schema: 'public', table: 'kayit', type: 'UPDATE', commit_timestamp: record.zaman, errors: null, columns: [{ name: 'anahtar', type: 'text' }, { name: 'deger', type: 'jsonb' }, { name: 'kullanici', type: 'uuid' }, { name: 'zaman', type: 'timestamptz' }], record } }) })
+      } else ver('phx_reply', { status: 'ok', response: {} }, ref)
+    })
+  })
   await hedef.route('https://ornek.test/**', async (r) => {
     const yol = new URL(r.request().url()).pathname
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
@@ -19,7 +42,18 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
       if (r.request().postDataJSON().password !== 'dogru-sifre') return ver(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'x' })
       return ver(200, { access_token: jeton, refresh_token: 'y', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user })
     }
-    if (yol.endsWith('/uyeler')) return ver(200, secenek.uye === false ? [] : [{ kullanici: KISI, ad: 'Deneme', rol: 'calisan' }])
+    if (yol.endsWith('/uyeler')) return ver(200, secenek.uye === false ? [] : new URL(r.request().url()).searchParams.has('kullanici') ? [KISILER.find((k) => k.kullanici === KISI)] : KISILER)
+    if (yol.endsWith('/kayit')) return ver(200, [...ortak.satir.values()])
+    if (yol.endsWith('/kayit_yaz')) {
+      const g = r.request().postDataJSON()
+      const an = Date.now() - g.once_ms
+      const eski = ortak.satir.get(g.anahtar)
+      if (eski && Date.parse(eski.zaman) > an) return ver(200, eski)
+      const yeni = { anahtar: g.anahtar, deger: g.deger, kullanici: KISI, zaman: new Date(an).toISOString() }
+      ortak.satir.set(g.anahtar, yeni)
+      ortak.bagli.forEach((b) => b.yolla(yeni))
+      return ver(200, yeni)
+    }
     const tablo = /\/icerik_(gun|konu|genel)$/.exec(yol)?.[1] as 'gun' | 'konu' | 'genel' | undefined
     if (tablo) {
       const ad = new URL(r.request().url()).searchParams.get('ad')?.replace('eq.', '')

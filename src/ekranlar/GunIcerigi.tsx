@@ -5,6 +5,7 @@ import { saatYaz, soruAdi } from '../veri/takvim'
 import { dosyaYolu } from '../yol'
 import { KonuKarti } from './KonuKarti'
 import { Kopyala, useOrtam } from './ortak'
+import { Notlar, Yapilacaklar } from './Takip'
 
 const mb = (b: number) => (b < 100_000 ? '0,1' : (b / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })) + ' MB'
 
@@ -110,11 +111,14 @@ export function GunIcerigi({ gun }: { gun: Gun }) {
   const saat = gun.konular.reduce((a, k) => a + (k.net_saat ?? 0), 0)
   return (
     <>
-      {gun.gun_basi_promptu && (
-        <Prompt baslik="Derse başlarken" metin={gun.gun_basi_promptu} dugme="Gün başı promptunu kopyala">
-          Gemini’de yeni bir sohbet aç, günün dosyalarını ekle ve bu metni yapıştır.
-        </Prompt>
-      )}
+      <div className="gun-duzen">
+        {gun.gun_basi_promptu && (
+          <Prompt baslik="Derse başlarken" metin={gun.gun_basi_promptu} dugme="Gün başı promptunu kopyala">
+            Gemini’de yeni bir sohbet aç, günün dosyalarını ekle ve bu metni yapıştır.
+          </Prompt>
+        )}
+        <Yapilacaklar gun={gun} />
+      </div>
       <div className="gun-duzen">
         <section aria-labelledby="konular">
           <h2 id="konular">
@@ -133,6 +137,7 @@ export function GunIcerigi({ gun }: { gun: Gun }) {
               Ders bitince bu metni aynı Gemini sohbetine yapıştır. Gemini raporu PDF olarak verir.
             </Prompt>
           )}
+          <Notlar gun={gun} />
         </div>
       </div>
     </>

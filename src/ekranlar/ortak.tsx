@@ -1,12 +1,23 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import type { Uye } from '../veri/baglanti'
+import { gunHali } from '../veri/adim'
 import type { Gun, Icerik } from '../veri/icerik'
+import type { Kayitlar } from '../veri/kayit'
 
 export interface Ortam { icerik: Icerik; tarih: string; uye: Uye }
 export const OrtamBaglami = createContext<Ortam | null>(null)
 export const useOrtam = () => useContext(OrtamBaglami)!
 
 export const TUR_ADI = { konu: 'Ders günü', haftasonu: 'Genel tekrar', kamp: 'Kamp', tatil: 'Tatil' } as const
+
+export const HAL = { tamam: { isaret: '✓', ad: 'Yapıldı' }, yarim: { isaret: '◐', ad: 'Yarım' }, bos: { isaret: '○', ad: 'Yapılmadı' } } as const
+
+/** Yapılan her gün, geçmişte kalan boş günler de işaretlenir. Hafta sonu tekrarı isteğe bağlıdır. */
+export function gunIsareti(g: Gun, k: Kayitlar, bugun: string) {
+  if (g.tur === 'tatil') return undefined
+  const h = gunHali(g, k)
+  return h !== 'bos' || (g.tur !== 'haftasonu' && g.tarih < bugun) ? HAL[h] : undefined
+}
 
 export const gunRengi = (i: Icerik, g: Gun) => (g.ders.length === 1 ? i.program.dersler[g.ders[0]!]?.renk : undefined) ?? '#12355b'
 

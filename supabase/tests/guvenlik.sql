@@ -25,7 +25,26 @@ do $$ begin
   insert into sonuc values ('üye rol değiştiremez', false);
 exception when insufficient_privilege then insert into sonuc values ('üye rol değiştiremez', true); end $$;
 
+insert into sonuc select 'üye işaret yazar', (public.kayit_yaz('adim:2000-01-01:X1', '{"t":true}')).deger = '{"t":true}';
+insert into sonuc select 'üye kendi notunu yazar', (public.kayit_yaz('not:2000-01-01:00000000-0000-4000-8000-000000000001', '{"m":"a"}')).deger = '{"m":"a"}';
+do $$ begin
+  insert into public.kayit values ('adim:2000-01-01:X2', '{}', '00000000-0000-4000-8000-000000000002', now());
+  insert into sonuc values ('kayıt doğrudan yazılamaz', false);
+exception when insufficient_privilege then insert into sonuc values ('kayıt doğrudan yazılamaz', true); end $$;
+do $$ begin
+  perform public.kayit_yaz('Bozuk anahtar', '{}');
+  insert into sonuc values ('bozuk anahtar yazılamaz', false);
+exception when check_violation then insert into sonuc values ('bozuk anahtar yazılamaz', true); end $$;
+
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}';
+insert into sonuc select 'eski değişiklik yenisini ezmez', (public.kayit_yaz('adim:2000-01-01:X1', '{"t":false}', 60000)).deger = '{"t":true}';
+insert into sonuc select 'diğer üye değiştirir', (public.kayit_yaz('adim:2000-01-01:X1', '{"t":false}')).kullanici = '00000000-0000-4000-8000-000000000002';
+insert into sonuc select 'eski değer geçmişte durur', count(*) = 1 from public.kayit_gecmisi where anahtar = 'adim:2000-01-01:X1' and deger = '{"t":true}';
+insert into sonuc select 'diğerinin notu okunur', count(*) = 1 from public.kayit where anahtar like 'not:2000-01-01:%';
+do $$ begin
+  perform public.kayit_yaz('not:2000-01-01:00000000-0000-4000-8000-000000000001', '{"m":"b"}');
+  insert into sonuc values ('başkasının notu değişmez', false);
+exception when invalid_parameter_value then insert into sonuc values ('başkasının notu değişmez', true); end $$;
 insert into sonuc select 'başkasının cihazı görünmez', count(*) = 0 from public.bildirim_aboneligi;
 select public.abone_kaydet('https://deneme.test/1', repeat('a', 87), repeat('b', 22), 'ios');
 insert into sonuc select 'cihaz yeni hesaba geçer', count(*) = 1 from public.bildirim_aboneligi;
@@ -50,6 +69,11 @@ do $$ begin
 exception when insufficient_privilege then insert into sonuc values ('üye olmayan abone olamaz', true); end $$;
 
 insert into sonuc select 'üye olmayan hesap içerik göremez', (select count(*) from public.icerik_gun) + (select count(*) from public.icerik_konu) + (select count(*) from public.icerik_soru) + (select count(*) from public.icerik_dosya) + (select count(*) from public.icerik_genel) = 0;
+insert into sonuc select 'üye olmayan hesap kayıt göremez', (select count(*) from public.kayit) + (select count(*) from public.kayit_gecmisi) = 0;
+do $$ begin
+  perform public.kayit_yaz('adim:2000-01-01:X1', '{}');
+  insert into sonuc values ('üye olmayan yazamaz', false);
+exception when insufficient_privilege then insert into sonuc values ('üye olmayan yazamaz', true); end $$;
 insert into sonuc select 'üye olmayan hesap paket göremez', count(*) = 0 from storage.objects where bucket_id = 'paketler';
 
 set local role anon;
@@ -58,6 +82,14 @@ do $$ begin
   perform count(*) from public.uyeler;
   insert into sonuc values ('girişsiz okunamaz', false);
 exception when insufficient_privilege then insert into sonuc values ('girişsiz okunamaz', true); end $$;
+do $$ begin
+  perform public.kayit_yaz('adim:2000-01-01:X1', '{}');
+  insert into sonuc values ('girişsiz yazılamaz', false);
+exception when insufficient_privilege then insert into sonuc values ('girişsiz yazılamaz', true); end $$;
+do $$ begin
+  perform count(*) from public.kayit;
+  insert into sonuc values ('girişsiz kayıt okunamaz', false);
+exception when insufficient_privilege then insert into sonuc values ('girişsiz kayıt okunamaz', true); end $$;
 insert into sonuc select 'girişsiz paket görülmez', count(*) = 0 from storage.objects where bucket_id = 'paketler';
 reset role;
 select ad, gecti from sonuc;

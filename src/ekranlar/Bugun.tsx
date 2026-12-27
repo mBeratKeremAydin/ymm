@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import type { Gun } from '../veri/icerik'
+import { useKayitlar } from '../veri/kayit'
 import { durumBul, kapsar, kisaTarih, neZaman, uzunTarih } from '../veri/takvim'
 import { gunYolu } from '../yol'
 import { GunIcerigi } from './GunIcerigi'
-import { gunBasligi, gunRengi, TUR_ADI, useOrtam } from './ortak'
+import { gunBasligi, gunIsareti, gunRengi, TUR_ADI, useOrtam } from './ortak'
 
 export function GunBandi({ gun, ust, children }: { gun: Gun; ust: string; children?: ReactNode }) {
   const { icerik } = useOrtam()
@@ -64,9 +65,11 @@ export function Bugun() {
 
 export function GunListesi({ gunler }: { gunler: Gun[] }) {
   const { icerik, tarih } = useOrtam()
+  const kayitlar = useKayitlar()
   return (
     <ul className="gunler">
       {gunler.map((g) => {
+        const isaret = gunIsareti(g, kayitlar, tarih)
         const ic = (
           <>
             <i style={{ background: g.tur === 'tatil' ? 'var(--cizgi)' : gunRengi(icerik, g) }} />
@@ -76,6 +79,7 @@ export function GunListesi({ gunler }: { gunler: Gun[] }) {
               {g.tur === 'konu' && <span>{g.konular.map((k) => `${k.kod} ${k.baslik}`).join(', ')}</span>}
               {g.baslik && <span>{g.baslik}</span>}
             </span>
+            {isaret && <em className="hal">{isaret.isaret} {isaret.ad}</em>}
           </>
         )
         return (

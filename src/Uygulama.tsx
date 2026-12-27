@@ -11,6 +11,7 @@ import { uyeyiGetir, vt, type Uye } from './veri/baglanti'
 import { bildirimiKapat, bildirimiTazele } from './veri/bildirim'
 import { depoBosalt, depoOku, depoYaz } from './veri/depo'
 import { icerikGuncelle, saklananIcerik, type Icerik } from './veri/icerik'
+import { bekleyenVar, gonder, kayitBaslat } from './veri/kayit'
 import { paketleriSil } from './veri/paket'
 import { bugunTarih } from './veri/takvim'
 import { useKonum, useYol } from './yol'
@@ -101,7 +102,12 @@ export function Uygulama() {
     return () => removeEventListener('online', bak)
   }, [ac])
 
+  const acik = hal.ad === 'ici'
+  useEffect(() => (acik ? kayitBaslat() : undefined), [acik])
+
   const cik = useCallback(async () => {
+    if (bekleyenVar()) await Promise.race([gonder(), new Promise((r) => setTimeout(r, 5000))])
+    if (bekleyenVar() && !confirm('Bu cihazda henüz gönderilmemiş değişiklik var. Şimdi çıkarsan silinir. Yine de çıkılsın mı?')) return
     await bildirimiKapat().catch(() => undefined)
     await vt.auth.signOut({ scope: 'local' })
     await temizle()
