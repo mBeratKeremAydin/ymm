@@ -1,8 +1,11 @@
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
 import type { Gun } from '../veri/icerik'
-import { dosyalariVer, gunuHazirla, paketler, paylasilir } from '../veri/paket'
+import { haftaPromptu, haftaTopla, raporAdi } from '../veri/hafta'
+import { useKayitlar } from '../veri/kayit'
+import { dosyalariVer, gunuHazirla, paketler, paylasilir, type EkRapor } from '../veri/paket'
 import { gunAy, saatYaz, soruAdi } from '../veri/takvim'
-import { dosyaYolu } from '../yol'
+import { dosyaYolu, raporYolu } from '../yol'
+import { HaftaOzeti, KampZorluklari } from './Hafta'
 import { KonuKarti } from './KonuKarti'
 import { Kopyala, useOrtam } from './ortak'
 import { GunRaporlari, RaporYukle } from './Rapor'
@@ -10,17 +13,18 @@ import { Notlar, TekrarSorusu, Yapilacaklar } from './Takip'
 
 const mb = (b: number) => (b < 100_000 ? '0,1' : (b / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })) + ' MB'
 
-function Dosyalar({ gun }: { gun: Gun }) {
+function Dosyalar({ gun, raporlar = [] }: { gun: Gun; raporlar?: (EkRapor & { boyut: number })[] }) {
   const [ilerleme, setIlerleme] = useState<number>()
   const [hazir, setHazir] = useState<File[]>()
   const [hata, setHata] = useState('')
-  useEffect(() => { setHazir(undefined); setIlerleme(undefined); setHata('') }, [gun])
+  const kimlik = raporlar.map((r) => r.id).join()
+  useEffect(() => { setHazir(undefined); setIlerleme(undefined); setHata('') }, [gun, kimlik])
 
   async function hazirla() {
     setHata('')
     setIlerleme(0)
     try {
-      const d = await gunuHazirla(gun, setIlerleme)
+      const d = await gunuHazirla(gun, raporlar, setIlerleme)
       // Paylaşım penceresi taze bir dokunuş ister, bu yüzden telefonda ikinci düğme çıkar.
       if (paylasilir(d)) setHazir(d)
       else await dosyalariVer(d)
@@ -31,8 +35,8 @@ function Dosyalar({ gun }: { gun: Gun }) {
   }
 
   const hepsi = paketler(gun)
-  const adet = hepsi.reduce((a, p) => a + p.dosyalar.length, 0)
-  const toplam = hepsi.reduce((a, p) => a + p.dosyalar.reduce((b, d) => b + d.boyut, 0), 0)
+  const adet = hepsi.reduce((a, p) => a + p.dosyalar.length, raporlar.length)
+  const toplam = hepsi.reduce((a, p) => a + p.dosyalar.reduce((b, d) => b + d.boyut, 0), raporlar.reduce((a, r) => a + r.boyut, 0))
   return (
     <section aria-labelledby="dosyalar">
       <h2 id="dosyalar">Günün dosyaları</h2>
@@ -52,11 +56,23 @@ function Dosyalar({ gun }: { gun: Gun }) {
           </ul>
         </Fragment>
       ))}
+      {raporlar.length > 0 && (
+        <>
+          <h3>Haftanın raporları</h3>
+          <ul className="baglar dosyalar">
+            {raporlar.map((r) => (
+              <li key={r.gun + r.id}>
+                <a href={raporYolu(r.gun, r.id)}><span>{r.ad.replace('.pdf', '')}</span> <small>{mb(r.boyut)}</small></a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {hazir ? (
         <button onClick={() => dosyalariVer(hazir).catch(() => setHata('Dosyalar paylaşılamadı. Dosyaları tek tek açıp paylaşabilirsin.'))}>Dosyaları paylaş</button>
       ) : (
         <button disabled={ilerleme !== undefined} onClick={() => void hazirla()}>
-          {ilerleme === undefined ? `Günün dosyalarını indir (${mb(toplam)})` : `İndiriliyor, ${ilerleme}/${adet}`}
+          {ilerleme === undefined ? `${raporlar.length ? 'Dosyaları ve raporları' : 'Günün dosyalarını'} indir (${mb(toplam)})` : `İndiriliyor, ${ilerleme}/${adet}`}
         </button>
       )}
       {hata && <p role="alert">{hata}</p>}
@@ -116,18 +132,22 @@ function Prompt({ baslik, metin, dugme, children }: { baslik: string; metin: str
 }
 
 export function GunIcerigi({ gun }: { gun: Gun }) {
-  const { icerik } = useOrtam()
+  const { icerik, tarih } = useOrtam()
+  const k = useKayitlar()
   if (gun.tur === 'tatil') return <p>Bu gün için çalışma yok.</p>
   if (!gun.konular.length) return <Notlar gun={gun} />
   const saat = gun.konular.reduce((a, k) => a + (k.net_saat ?? 0), 0)
+  const hafta = gun.tur === 'haftasonu' ? haftaTopla(icerik, k, gun, tarih) : undefined
   return (
     <>
-      {gun.tur === 'haftasonu' && <TekrarSorusu gun={gun} />}
+      {hafta && <TekrarSorusu gun={gun} />}
+      {hafta && <HaftaOzeti hafta={hafta} />}
+      {gun.tur === 'kamp' && <KampZorluklari gun={gun} />}
       <GunRaporlari gun={gun} />
       <div className="gun-duzen">
         {gun.gun_basi_promptu && (
-          <Prompt baslik="Derse başlarken" metin={gun.gun_basi_promptu} dugme="Gün başı promptunu kopyala">
-            Gemini’de yeni bir sohbet aç, günün dosyalarını ekle ve bu metni yapıştır.
+          <Prompt baslik={hafta ? 'Tekrara başlarken' : 'Derse başlarken'} metin={hafta ? haftaPromptu(gun.gun_basi_promptu, gun, hafta) : gun.gun_basi_promptu} dugme={hafta ? 'Tekrar promptunu kopyala' : 'Gün başı promptunu kopyala'}>
+            Gemini’de yeni bir sohbet aç, {hafta ? 'aşağıdaki dosyayı ve haftanın raporlarını' : 'günün dosyalarını'} ekle ve bu metni yapıştır.
           </Prompt>
         )}
         <Yapilacaklar gun={gun} />
@@ -143,7 +163,7 @@ export function GunIcerigi({ gun }: { gun: Gun }) {
           ))}
         </section>
         <div>
-          <Dosyalar gun={gun} />
+          <Dosyalar gun={gun} raporlar={hafta?.raporlar.map((r) => ({ gun: r.gun, id: r.id, ad: raporAdi(r), boyut: r.boyut }))} />
           <Sorular gun={gun} />
           {gun.gun_sonu_promptu && (
             <Prompt baslik="Gün sonu raporu" metin={gun.gun_sonu_promptu} dugme="Gün sonu promptunu kopyala">

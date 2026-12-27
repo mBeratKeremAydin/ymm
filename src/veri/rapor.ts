@@ -19,6 +19,8 @@ export interface Rapor extends RaporIcerigi {
   okunamayan: number
   elle?: boolean
   sil?: boolean
+  /** Aynı günün ikinci ve sonraki raporlarında sıra */
+  sira?: number
 }
 
 export function raporlar(k: Kayitlar, gun?: string): Rapor[] {
@@ -31,6 +33,10 @@ export function raporlar(k: Kayitlar, gun?: string): Rapor[] {
     })
     .filter((r) => !r.sil)
     .sort((a, b) => a.an - b.an)
+    .map((r, n, l) => {
+      const once = l.slice(0, n).filter((x) => x.gun === r.gun).length
+      return once ? { ...r, sira: once + 1 } : r
+    })
 }
 
 export interface Hazir { dosya: File; id: string; sayfa: number; okunan: OkunanRapor }
@@ -91,13 +97,13 @@ export async function raporYukle(h: Hazir, gun: Gun, kim: string, k: Kayitlar): 
 }
 
 const { stringify } = JSON
-export function raporDuzelt({ anahtar, id: _, gun: __, ...eski }: Rapor, gun: Gun, icerik: RaporIcerigi, k: Kayitlar) {
+export function raporDuzelt({ anahtar, id: _, gun: __, sira: ___, ...eski }: Rapor, gun: Gun, icerik: RaporIcerigi, k: Kayitlar) {
   const yeni = { ...eski, ...kirp(icerik), okunamayan: 0, elle: true }
   if (stringify(yeni) !== stringify(eski)) kayitYaz(anahtar, yeni)
   guneIsle(gun, icerik, k)
 }
 
-export function raporKaldir({ anahtar, id: _, gun: __, ...eski }: Rapor, gun: Gun, k: Kayitlar) {
+export function raporKaldir({ anahtar, id: _, gun: __, sira: ___, ...eski }: Rapor, gun: Gun, k: Kayitlar) {
   kayitYaz(anahtar, { ...eski, sil: true })
   const adim = `adim:${gun.id}:rapor`
   if (raporlar(k, gun.id).length <= 1 && yapildi(k, adim)) kayitYaz(adim, { t: false })

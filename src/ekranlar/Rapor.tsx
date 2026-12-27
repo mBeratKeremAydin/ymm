@@ -9,8 +9,8 @@ import { gunYolu, raporYolu } from '../yol'
 import { useOrtam } from './ortak'
 
 const DURUM: Record<KonuDurum, string> = { calisildi: '✓ Çalışıldı', kismen: '◐ Kısmen', calisilmadi: '○ Çalışılmadı' }
-const ANLASILDI: Record<Anlasildi, string> = { evet: 'Anlaşıldı', kismen: 'Kısmen anlaşıldı', hayir: 'Anlaşılmadı' }
-const SONUC: Record<Sonuc, string> = { dogru: '✓ Doğru', eksik: '◐ Eksik', yanlis: '✗ Yanlış' }
+export const ANLASILDI: Record<Anlasildi, string> = { evet: 'Anlaşıldı', kismen: 'Kısmen anlaşıldı', hayir: 'Anlaşılmadı' }
+export const SONUC: Record<Sonuc, string> = { dogru: '✓ Doğru', eksik: '◐ Eksik', yanlis: '✗ Yanlış' }
 
 export function RaporYukle({ gun }: { gun: Gun }) {
   const { icerik, uye } = useOrtam()
@@ -105,7 +105,7 @@ export function GunRaporlari({ gun }: { gun: Gun }) {
   )
 }
 
-function Bolum({ ad, children }: { ad: string; children: ReactNode }) {
+export function Bolum({ ad, children }: { ad: string; children: ReactNode }) {
   return <><h3>{ad}</h3><ul>{children}</ul></>
 }
 

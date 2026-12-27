@@ -31,13 +31,19 @@ export const dosyaAdi = (gun: string, d: GunDosya) => `${gun} - ${d.no} ${d.ad}.
 /** Günün kendi dosyaları ve başka günden alınan konuların dosyaları. */
 export const paketler = (g: Gun) => [{ gun: g.id, dosyalar: g.dosyalar }, ...(g.ek_dosyalar ?? [])]
 
-export async function gunuHazirla(g: Gun, ilerle: (n: number) => void): Promise<File[]> {
+export interface EkRapor { gun: string; id: string; ad: string }
+
+export async function gunuHazirla(g: Gun, raporlar: EkRapor[], ilerle: (n: number) => void): Promise<File[]> {
   const s: File[] = []
   for (const { gun, dosyalar } of paketler(g))
     for (const d of dosyalar) {
       s.push(new File([await dosyaGetir(gun, d)], dosyaAdi(gun, d), { type: 'application/pdf' }))
       ilerle(s.length)
     }
+  for (const r of raporlar) {
+    s.push(new File([await raporGetir(r.gun, r.id)], r.ad, { type: 'application/pdf' }))
+    ilerle(s.length)
+  }
   return s
 }
 

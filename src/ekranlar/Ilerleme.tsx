@@ -4,6 +4,7 @@ import { sonYediGun, sureler, sureTarihi, sureYaz, toplamMs } from '../veri/sure
 import { bugunTarih, gunEkle, kisaTarih } from '../veri/takvim'
 import { gunYolu } from '../yol'
 import { raporlar } from '../veri/rapor'
+import { Zorlanilanlar } from './Hafta'
 import { gunKisa, useOrtam } from './ortak'
 import { useSimdi } from './Sayac'
 
@@ -43,6 +44,7 @@ export function Ilerleme() {
         </ul>
         {i.atlanan > 0 && <p>Atlanan gün: {i.atlanan}</p>}
       </section>
+      <Zorlanilanlar />
       {rapor.length > 0 && (
         <section aria-labelledby="raporlar">
           <h2 id="raporlar">Raporlar <span className="soluk">({rapor.length})</span></h2>
