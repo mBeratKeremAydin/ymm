@@ -27,7 +27,7 @@ export function KonuKarti({ gun, sira, konu, acik }: { gun: Gun; sira: GunKonu; 
     sira.diger_gun?.length ? `${sira.bolum === 'devam' ? 'başı' : 'devamı'} ${sira.diger_gun.map(gunAy).join(', ')}` : '',
   ].filter(Boolean)
   return (
-    <details className="konu" open={acik}>
+    <details className="konu" id={`konu-${sira.kod}`} open={acik}>
       <summary>
         <span className="kod">{sira.kod}</span>
         <span>

@@ -1,4 +1,5 @@
 import type { BrowserContext, Page, WebSocketRoute } from '@playwright/test'
+import { bul, sade } from '../../src/veri/sade'
 import { ornekIcerik, ornekPdf, type SahteIcerik } from './ornek'
 
 export const KISILER = [
@@ -14,7 +15,7 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
   const ortak = secenek.ortak ?? ortakKur()
   const KISI = KISILER[secenek.sira ?? 0]!.kullanici
   const icerik = secenek.icerik ?? ornekIcerik()
-  const kayit = { abone: null as Record<string, string> | null, deneme: 0, inen: [] as string[], raporlar: ortak.raporlar, kapali: false, icerik, ortak }
+  const kayit = { abone: null as Record<string, string> | null, deneme: 0, arama: 0, inen: [] as string[], raporlar: ortak.raporlar, kapali: false, icerik, ortak }
   const jeton = ['{"alg":"none"}', JSON.stringify({ sub: KISI, role: 'authenticated', exp: 4102444800 }), 'x'].map((p) => Buffer.from(p).toString('base64url')).join('.')
   const user = { id: KISI, aud: 'authenticated', email: 'deneme@ornek.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
   // Gerçek sunucunun canlı bağlantısı gibi: kayıt değişince bağlı herkese gönderir.
@@ -53,6 +54,12 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
       ortak.satir.set(g.anahtar, yeni)
       ortak.bagli.forEach((b) => b.yolla(yeni))
       return ver(200, yeni)
+    }
+    if (yol.endsWith('/rpc/ara')) {
+      const g = r.request().postDataJSON()
+      kayit.arama++
+      const s = (g.sorgu as string).split(' & ').map((x) => x.replace(':*', ''))
+      return ver(200, (icerik.ara ?? []).filter((x) => x.tur === g.tur_ && (!g.ders_ || x.ders === g.ders_) && (!g.yil_ || x.yil === g.yil_) && bul(sade(x.parca), s) >= 0).slice(0, g.sinir))
     }
     const tablo = /\/icerik_(gun|konu|genel)$/.exec(yol)?.[1] as 'gun' | 'konu' | 'genel' | undefined
     if (tablo) {

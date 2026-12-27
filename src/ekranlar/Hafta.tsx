@@ -36,7 +36,7 @@ export function HaftaOzeti({ hafta: h }: { hafta: Hafta }) {
         </p>
       )}
       {h.zor.length > 0 && <Bolum ad="Zorlanılan yerler"><Zor liste={h.zor} /></Bolum>}
-      {h.soru.length > 0 && <Bolum ad="Yanlış ya da eksik kalan sorular"><Soru liste={h.soru} /></Bolum>}
+      {h.soru.length > 0 && <Bolum ad="Yanlış ya da eksik çözülenler"><Soru liste={h.soru} /></Bolum>}
       {h.tekrar.length > 0 && <Bolum ad="Tekrar edilecekler">{h.tekrar.map((x, i) => <li key={i}>{x.kod}: {x.madde} <em><a href={gunYolu(x.gun)}>{ad(x.gun)}</a></em></li>)}</Bolum>}
       {h.eksikKonu.length > 0 && <Bolum ad="Tamamlanmayan konular">{h.eksikKonu.map(({ konu, gun }) => <li key={gun.id + konu.kod}>{konu.kod} {konu.baslik} <em><a href={gunYolu(gun.id)}>{gunAy(gun.tarih)}</a></em></li>)}</Bolum>}
       {bos && h.raporlar.length > 0 && <p>Raporlarda zorlanılan yer ya da tekrar maddesi yok.</p>}
@@ -52,7 +52,7 @@ export function KampZorluklari({ gun }: { gun: Gun }) {
     <section className="rapor" aria-label="Daha önce zorlanılanlar">
       <h2>Bu konularda daha önce zorlanılanlar</h2>
       {z.zor.length > 0 && <Bolum ad="Zorlanılan yerler"><Zor liste={z.zor} /></Bolum>}
-      {z.soru.length > 0 && <Bolum ad="Yanlış ya da eksik kalan sorular"><Soru liste={z.soru} /></Bolum>}
+      {z.soru.length > 0 && <Bolum ad="Yanlış ya da eksik çözülenler"><Soru liste={z.soru} /></Bolum>}
     </section>
   )
 }

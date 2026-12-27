@@ -3,9 +3,11 @@ import type { Gun } from '../veri/icerik'
 import { haftaPromptu, haftaTopla, raporAdi } from '../veri/hafta'
 import { useKayitlar } from '../veri/kayit'
 import { dosyalariVer, gunuHazirla, paketler, paylasilir, type EkRapor } from '../veri/paket'
+import { kursSoruId, soruDurumu } from '../veri/soru'
 import { gunAy, saatYaz, soruAdi } from '../veri/takvim'
 import { dosyaYolu, raporYolu } from '../yol'
 import { HaftaOzeti, KampZorluklari } from './Hafta'
+import { SoruIsareti } from './SoruIsareti'
 import { KonuKarti } from './KonuKarti'
 import { Kopyala, useOrtam } from './ortak'
 import { GunRaporlari, RaporYukle } from './Rapor'
@@ -82,6 +84,11 @@ function Dosyalar({ gun, raporlar = [] }: { gun: Gun; raporlar?: (EkRapor & { bo
 
 function Sorular({ gun }: { gun: Gun }) {
   const { icerik } = useOrtam()
+  const kayitlar = useKayitlar()
+  const isaretli = (id: string[]) => {
+    const n = id.filter((x) => soruDurumu(kayitlar, x)).length
+    return n ? `, ${n} işaretli` : ''
+  }
   if (!gun.sorular.length && !gun.kurs_sorulari.length) return null
   const gruplar = gun.konular
     .map((k) => ({ k, s: gun.sorular.filter((s) => s.konu === k.kod && (s.gun ?? gun.id) === k.kaynak), h: gun.kurs_sorulari.filter((s) => s.konu === k.kod && (s.gun ?? gun.id) === k.kaynak) }))
@@ -93,7 +100,7 @@ function Sorular({ gun }: { gun: Gun }) {
         <details key={`${k.kaynak}${k.kod}`} className="soru-grubu">
           <summary>
             <span className="kod">{k.kod}</span>
-            <span><strong>{k.baslik}</strong><small>{s.length + h.length} soru</small></span>
+            <span><strong>{k.baslik}</strong><small>{s.length + h.length} soru{isaretli([...s.map((x) => x.id), ...h.map(kursSoruId)])}</small></span>
           </summary>
           <ul className="soru-bag">
             {s.map((x) => (
@@ -102,11 +109,13 @@ function Sorular({ gun }: { gun: Gun }) {
                   {soruAdi(x.id)}
                   {!gun.ders.includes(x.id[0]!) && ` (${icerik.program.dersler[x.id[0]!]?.kisa ?? ''})`}
                 </a>
+                <SoruIsareti id={x.id} ad={soruAdi(x.id)} />
               </li>
             ))}
             {h.map((x) => (
               <li key={`k${x.no}`}>
                 <a href={dosyaYolu(k.kaynak!, x.dosya, x.sayfa, gun.id)}>Kurs sorusu {x.no}</a>
+                <SoruIsareti id={kursSoruId(x)} ad={`Kurs sorusu ${x.no}`} />
               </li>
             ))}
           </ul>
@@ -131,7 +140,7 @@ function Prompt({ baslik, metin, dugme, children }: { baslik: string; metin: str
   )
 }
 
-export function GunIcerigi({ gun }: { gun: Gun }) {
+export function GunIcerigi({ gun, acikKonu }: { gun: Gun; acikKonu?: string }) {
   const { icerik, tarih } = useOrtam()
   const k = useKayitlar()
   if (gun.tur === 'tatil') return <p>Bu gün için çalışma yok.</p>
@@ -159,7 +168,7 @@ export function GunIcerigi({ gun }: { gun: Gun }) {
           </h2>
           {gun.bos_saat && <p>Bugün {saatYaz(gun.bos_saat)} boş, eksik kalan bir konuya ayrılabilir.</p>}
           {gun.konular.map((k, i) => (
-            <KonuKarti key={`${gun.id}-${k.kaynak}-${k.kod}`} gun={gun} sira={k} konu={icerik.konular[k.kod]} acik={i === 0 && gun.konular.length < 4} />
+            <KonuKarti key={`${gun.id}-${k.kaynak}-${k.kod}`} gun={gun} sira={k} konu={icerik.konular[k.kod]} acik={acikKonu ? k.kod === acikKonu : i === 0 && gun.konular.length < 4} />
           ))}
         </section>
         <div>

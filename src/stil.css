@@ -91,7 +91,7 @@ summary small { display: block; }
 .dosyalar { margin-bottom: 1rem; }
 .dosyalar li { border-bottom: 1px solid var(--cizgi); }
 .soru-bag { list-style: none; padding: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0 1rem; }
-.soru-bag li { padding: 0; }
+.soru-bag li { padding: 0 0 .6rem; }
 .soru-bag a { display: block; padding: .6rem 0; }
 .prompt { border: 0; }
 pre { white-space: pre-wrap; font: inherit; font-size: 1rem; background: var(--yuzey); padding: 1rem; border-radius: 10px; margin: 0; }
@@ -166,6 +166,22 @@ progress::-moz-progress-bar { background: var(--renk, var(--ana)); }
 .rapor-satir input, .rapor-satir select { width: 100%; }
 .dosya-sec input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .dosya-sec:focus-within { outline: 3px solid var(--ana); outline-offset: 3px; }
+
+.ara input { width: 100%; }
+.ara .dugmeler, .suzgec { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.ara .dugmeler button, .kacan button.ikincil { min-height: 44px; }
+.suzgec select { flex: 1 1 9rem; min-width: 0; }
+button.ikincil[aria-pressed=true] { background: var(--ana); color: var(--zemin); }
+.sonuclar { list-style: none; padding: 0; }
+.sonuclar li { padding: .8rem 0; border-bottom: 1px solid var(--cizgi); }
+.sonuclar a { display: block; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.sonuclar a strong { color: var(--ana); text-decoration: underline; text-underline-offset: 3px; }
+.sonuclar small, .sonuclar span { display: block; }
+.sonuclar span { margin-top: .2rem; }
+.soru-isaret { font-size: .95rem; min-height: 44px; padding: .3rem .6rem; max-width: 100%; }
+.sonuclar .soru-isaret { margin-top: .5rem; }
+.soru-isaret[data-d=yaptim] { border-color: light-dark(#1b7a3d, #6fd08f); font-weight: 600; }
+.soru-isaret[data-d=zorlandim], .soru-isaret[data-d=tekrar] { border-color: light-dark(#c77700, #ffc94d); font-weight: 600; }
 
 /* Plan */
 .secenekler { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-bottom: 1.25rem; }

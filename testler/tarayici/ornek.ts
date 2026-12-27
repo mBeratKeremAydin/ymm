@@ -3,6 +3,7 @@ export interface SahteIcerik {
   gun: Record<string, unknown>[]
   konu: Record<string, unknown>[]
   genel: Record<string, unknown>
+  ara?: { id: string; tur: string; ders: string; konular: string[]; yil: number | null; baslik: string; parca: string; hedef: object | null }[]
   pdf?: (yol: string) => Buffer
 }
 

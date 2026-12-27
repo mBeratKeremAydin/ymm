@@ -50,7 +50,11 @@ test('bütün günler açılır, bütün bağlar var olan sayfaya gider', async 
       tasma: document.documentElement.scrollWidth > innerWidth,
     }))
     expect(s, g.tarih).toMatchObject({ konu: (g.konular as unknown[]).length, icsiz: 0, tasma: false })
-    expect(s.promptlar, g.tarih).toEqual(g.tur === 'haftasonu' ? [] : [g.gun_basi_promptu, g.gun_sonu_promptu])
+    if (g.tur === 'haftasonu') {
+      expect(s.promptlar, g.tarih).toHaveLength(1)
+      expect(s.promptlar[0], g.tarih).not.toMatch(/[{}]|undefined/)
+      expect(s.promptlar[0]!.length, g.tarih).toBeGreaterThan(500)
+    } else expect(s.promptlar, g.tarih).toEqual([g.gun_basi_promptu, g.gun_sonu_promptu])
     const beklenen = ['dosyalar', 'kaynaklar', 'sorular', 'kurs_sorulari'].reduce((a, k) => a + ((g[k] as unknown[])?.length ?? 0), 0)
     expect(s.baglar.length, g.tarih).toBe(beklenen)
     for (const b of s.baglar) {

@@ -1,5 +1,6 @@
 import { useKayitlar } from '../veri/kayit'
 import { ilerleme } from '../veri/ilerleme'
+import { soruSayimi } from '../veri/soru'
 import { sonYediGun, sureler, sureTarihi, sureYaz, toplamMs } from '../veri/sure'
 import { bugunTarih, gunEkle, kisaTarih } from '../veri/takvim'
 import { gunYolu } from '../yol'
@@ -20,7 +21,7 @@ function Olcum({ ad, biten, toplam, birim, renk }: { ad: string; biten: number; 
 }
 
 export function Ilerleme() {
-  const { icerik, tarih } = useOrtam()
+  const { asil, icerik, tarih } = useOrtam()
   const k = useKayitlar()
   const simdi = useSimdi()
   const rapor = raporlar(k).sort((a, b) => b.gun.localeCompare(a.gun))
@@ -43,6 +44,19 @@ export function Ilerleme() {
           <Olcum ad="Kamp" {...i.kamp} birim="gün" />
         </ul>
         {i.atlanan > 0 && <p>Atlanan gün: {i.atlanan}</p>}
+      </section>
+      <section aria-labelledby="soru-ilerleme">
+        <h2 id="soru-ilerleme">Çıkmış sorular</h2>
+        <ul className="olcum">
+          {Object.entries(soruSayimi(asil, k)).map(([d, s]) => (
+            <li key={d}>
+              <div><strong>{icerik.program.dersler[d]?.ad ?? d}</strong><span>{s.yaptim + s.zorlandim + s.tekrar}/{s.toplam} soru</span></div>
+              <progress value={s.yaptim + s.zorlandim + s.tekrar} max={s.toplam || 1} aria-label={`${icerik.program.dersler[d]?.ad ?? d} soruları`} style={{ ['--renk' as string]: icerik.program.dersler[d]?.renk }} />
+              {s.zorlandim + s.tekrar > 0 && <small>{s.zorlandim} zorlandım, {s.tekrar} tekrar bak</small>}
+            </li>
+          ))}
+        </ul>
+        <p><a href="#/ara">Soruları durumuna göre ara</a></p>
       </section>
       <Zorlanilanlar />
       {rapor.length > 0 && (

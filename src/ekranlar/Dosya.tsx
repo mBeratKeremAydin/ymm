@@ -4,7 +4,7 @@ import { useKayitlar } from '../veri/kayit'
 import { dosyaAdi, dosyaGetir, dosyalariVer, raporGetir } from '../veri/paket'
 import { pdfAc } from '../veri/pdf'
 import { raporlar } from '../veri/rapor'
-import { gunYolu } from '../yol'
+import { donusYolu } from '../yol'
 import { useOrtam } from './ortak'
 
 interface Belge { pdf: PDFDocumentProxy; oranlar: number[]; dosya: File }
@@ -90,7 +90,7 @@ export function RaporDosya({ gun, id }: { gun: string; id: string }) {
   return <Okuyucu baslik="Gün sonu raporu" dosyaAd={`${gun} Gün Sonu Raporu.pdf`} sayfaSayisi={r.sayfa} getir={getir} sayfa={1} donus={gun} />
 }
 
-const Bulunamadi = ({ donus }: { donus: string }) => <p role="alert" className="bekle">Bu dosya bulunamadı. <a href={gunYolu(donus)}>Güne dön</a></p>
+const Bulunamadi = ({ donus }: { donus: string }) => <p role="alert" className="bekle">Bu dosya bulunamadı. <a href={donusYolu(donus)}>Geri dön</a></p>
 
 function Okuyucu({ baslik, dosyaAd, sayfaSayisi, getir, sayfa, donus }: { baslik: string; dosyaAd: string; sayfaSayisi: number; getir: () => Promise<Blob>; sayfa: number; donus: string }) {
   const [belge, setBelge] = useState<Belge>()
@@ -148,7 +148,7 @@ function Okuyucu({ baslik, dosyaAd, sayfaSayisi, getir, sayfa, donus }: { baslik
   return (
     <div className="okuyucu">
       <div className="okuyucu-ust">
-        <a href={gunYolu(donus)} aria-label="Güne dön">←</a>
+        <a href={donusYolu(donus)} aria-label={donus === 'ara' ? 'Aramaya dön' : 'Güne dön'}>←</a>
         <strong>{baslik}</strong>
         <span className="sayfa-no" aria-live="polite">{simdi}/{sayfaSayisi}</span>
         <button aria-label="Küçült" disabled={yakinlik <= 1} onClick={() => setYakinlik((y) => Math.max(1, y - 0.5))}>−</button>

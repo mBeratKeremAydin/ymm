@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { BAGLI, SURUM } from './ayar'
+import { Ara } from './ekranlar/Ara'
 import { Ayarlar } from './ekranlar/Ayarlar'
 import { Bugun } from './ekranlar/Bugun'
 import { Giris } from './ekranlar/Giris'
@@ -173,7 +174,7 @@ export function Uygulama() {
         </Suspense>
       </OrtamBaglami>
     )
-  const bolum = a === 'plan' || a === 'gun' ? 'plan' : a === 'ayarlar' || a === 'ilerleme' ? a : 'bugun'
+  const bolum = a === 'plan' || a === 'gun' ? 'plan' : a === 'ayarlar' || a === 'ilerleme' || a === 'ara' ? a : 'bugun'
   return (
     <OrtamBaglami value={ortam}>
       <div className="cati">
@@ -181,11 +182,12 @@ export function Uygulama() {
           <strong>YMM Çalışma</strong>
           <a href="#/" aria-current={bolum === 'bugun' ? 'page' : undefined}><Simge yol="M5 4h14v16H5zM5 9h14M9 2v4M15 2v4M9 14l2 2 4-4" />Bugün</a>
           <a href="#/plan" aria-current={bolum === 'plan' ? 'page' : undefined}><Simge yol="M4 6h16M4 12h16M4 18h10" />Plan</a>
+          <a href="#/ara" aria-current={bolum === 'ara' ? 'page' : undefined}><Simge yol="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l4.5 4.5" />Ara</a>
           <a href="#/ilerleme" aria-current={bolum === 'ilerleme' ? 'page' : undefined}><Simge yol="M5 20v-6M12 20V4M19 20v-10" />İlerleme</a>
           <a href="#/ayarlar" aria-current={bolum === 'ayarlar' ? 'page' : undefined}><Simge yol="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />Ayarlar</a>
         </nav>
         <main>
-          {a === 'gun' && b ? <GunSayfasi hedef={b} /> : bolum === 'plan' ? <Plan /> : bolum === 'ilerleme' ? <Ilerleme /> : bolum === 'ayarlar' ? <Ayarlar cik={() => void cik()} /> : <Bugun />}
+          {a === 'gun' && b ? <GunSayfasi key={yol.ham} hedef={b} konu={c === 'konu' ? no : undefined} /> : bolum === 'plan' ? <Plan /> : bolum === 'ara' ? <Ara /> : bolum === 'ilerleme' ? <Ilerleme /> : bolum === 'ayarlar' ? <Ayarlar cik={() => void cik()} /> : <Bugun />}
         </main>
       </div>
     </OrtamBaglami>

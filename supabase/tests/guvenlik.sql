@@ -50,6 +50,21 @@ select public.abone_kaydet('https://deneme.test/1', repeat('a', 87), repeat('b',
 insert into sonuc select 'cihaz yeni hesaba geçer', count(*) = 1 from public.bildirim_aboneligi;
 
 insert into sonuc select 'üye içeriği okur', (select count(*) from public.icerik_gun) = 85 and (select count(*) from public.icerik_konu) = 101 and (select count(*) from public.icerik_soru) = 1995;
+insert into sonuc select 'üye arama yapar', count(*) between 1 and 5 from public.ara('kanun:*', 'kanun', 'sayfa', null, null, 5);
+insert into sonuc select 'arama süzgeci çalışır', count(*) > 0 and bool_and(ders = 'V' and yil = 2024) from public.ara('vergi:*', 'vergi', 'soru', 'V', 2024, 100);
+do $$ begin
+  delete from public.arama;
+  insert into sonuc values ('üye arama verisini silemez', false);
+exception when insufficient_privilege then insert into sonuc values ('üye arama verisini silemez', true); end $$;
+insert into sonuc select 'üye soru işaretler', (public.kayit_yaz('soru:G2026-1#1.B-1 / a+ı', '{"d":"yaptim"}')).deger = '{"d":"yaptim"}' and (public.kayit_yaz('soru:G2026-1#1.B-1 / a+ı', '{"d":null}')).deger = '{"d":null}';
+do $$ begin
+  perform public.kayit_yaz('soru:' || repeat('a#', 31), '{}');
+  insert into sonuc values ('uzun soru anahtarı yazılamaz', false);
+exception when check_violation then insert into sonuc values ('uzun soru anahtarı yazılamaz', true); end $$;
+do $$ begin
+  perform public.kayit_yaz('adim:G2026#1', '{}');
+  insert into sonuc values ('başka türde işaretli anahtar yazılamaz', false);
+exception when check_violation then insert into sonuc values ('başka türde işaretli anahtar yazılamaz', true); end $$;
 insert into sonuc select 'üye paketleri görür', count(*) = 337 from storage.objects where bucket_id = 'paketler';
 do $$ begin
   update public.icerik_konu set ders = 'X';
@@ -103,6 +118,7 @@ do $$ begin
 exception when insufficient_privilege then insert into sonuc values ('üye olmayan abone olamaz', true); end $$;
 
 insert into sonuc select 'üye olmayan hesap içerik göremez', (select count(*) from public.icerik_gun) + (select count(*) from public.icerik_konu) + (select count(*) from public.icerik_soru) + (select count(*) from public.icerik_dosya) + (select count(*) from public.icerik_genel) = 0;
+insert into sonuc select 'üye olmayan hesap arama sonucu alamaz', (select count(*) from public.arama) + (select count(*) from public.ara('kanun:*', 'kanun', 'sayfa')) = 0;
 insert into sonuc select 'üye olmayan hesap kayıt göremez', (select count(*) from public.kayit) + (select count(*) from public.kayit_gecmisi) = 0;
 do $$ begin
   perform public.kayit_yaz('adim:2000-01-01:X1', '{}');
@@ -124,6 +140,10 @@ do $$ begin
   perform count(*) from public.kayit;
   insert into sonuc values ('girişsiz kayıt okunamaz', false);
 exception when insufficient_privilege then insert into sonuc values ('girişsiz kayıt okunamaz', true); end $$;
+do $$ begin
+  perform count(*) from public.ara('kanun:*', 'kanun', 'sayfa');
+  insert into sonuc values ('girişsiz arama yapılamaz', false);
+exception when insufficient_privilege then insert into sonuc values ('girişsiz arama yapılamaz', true); end $$;
 insert into sonuc select 'girişsiz paket görülmez', count(*) = 0 from storage.objects where bucket_id = 'paketler';
 insert into sonuc select 'girişsiz rapor görülmez', count(*) = 0 from storage.objects where bucket_id = 'raporlar';
 reset role;
