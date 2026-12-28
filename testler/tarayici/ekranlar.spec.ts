@@ -131,3 +131,26 @@ test('çıkınca ders içeriği cihazda kalmaz', async ({ page }) => {
   await page.reload()
   await expect(page.getByLabel('Kullanıcı adı')).toBeVisible()
 })
+
+test('telefonda dosyalar kaydedilir ya da paylaşılır', async ({ page }, bilgi) => {
+  test.skip(bilgi.project.name === 'masaustu')
+  await page.addInitScript(() => {
+    Object.assign(navigator, { canShare: () => true, share: async (v: ShareData) => void ((window as { paylasilan?: number }).paylasilan = v.files!.length) })
+  })
+  await ac(page, '2026-12-28T06:00:00Z')
+  await page.getByRole('button', { name: /Günün dosyalarını indir/ }).click()
+  await page.getByRole('button', { name: 'Dosyaları paylaş' }).click()
+  await expect.poll(() => page.evaluate(() => (window as { paylasilan?: number }).paylasilan)).toBe(2)
+  const kaydet = page.getByRole('button', { name: 'Telefona kaydet' })
+  if (bilgi.project.name === 'iphone') {
+    await expect(kaydet).toHaveCount(0)
+    return expect(page.getByText('Dosyalar’a Kaydet')).toBeVisible()
+  }
+  const inen: string[] = []
+  page.on('download', (d) => inen.push(d.suggestedFilename()))
+  await kaydet.click()
+  await expect.poll(() => inen).toEqual(['2026-12-28 - 1 Ön Bilgi.pdf', '2026-12-28 - 4 Sorular.pdf'])
+  await expect(page.getByText('İndirilenler klasöründe')).toBeVisible()
+  await page.locator('#dosyalar').evaluate((e) => e.scrollIntoView())
+  await page.screenshot({ path: 'test-results/kaydet-android.png' })
+})

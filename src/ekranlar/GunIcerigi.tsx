@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
+import { platform } from '../veri/cihaz'
 import type { Gun } from '../veri/icerik'
 import { haftaPromptu, haftaTopla, raporAdi } from '../veri/hafta'
 import { useKayitlar } from '../veri/kayit'
-import { dosyalariVer, gunuHazirla, paketler, paylasilir, type EkRapor } from '../veri/paket'
+import { dosyalariKaydet, dosyalariVer, gunuHazirla, paketler, paylasilir, type EkRapor } from '../veri/paket'
 import { kursSoruId, soruDurumu } from '../veri/soru'
 import { gunAy, saatYaz, soruAdi } from '../veri/takvim'
 import { dosyaYolu, raporYolu } from '../yol'
@@ -16,9 +17,10 @@ import { Notlar, TekrarSorusu, Yapilacaklar } from './Takip'
 function Dosyalar({ gun, raporlar = [] }: { gun: Gun; raporlar?: (EkRapor & { boyut: number })[] }) {
   const [ilerleme, setIlerleme] = useState<number>()
   const [hazir, setHazir] = useState<File[]>()
+  const [kaydedildi, setKaydedildi] = useState(false)
   const [hata, setHata] = useState('')
   const kimlik = raporlar.map((r) => r.id).join()
-  useEffect(() => { setHazir(undefined); setIlerleme(undefined); setHata('') }, [gun, kimlik])
+  useEffect(() => { setHazir(undefined); setKaydedildi(false); setIlerleme(undefined); setHata('') }, [gun, kimlik])
 
   async function hazirla() {
     setHata('')
@@ -69,7 +71,13 @@ function Dosyalar({ gun, raporlar = [] }: { gun: Gun; raporlar?: (EkRapor & { bo
         </>
       )}
       {hazir ? (
-        <button onClick={() => dosyalariVer(hazir).catch(() => setHata('Dosyalar paylaşılamadı. Dosyaları tek tek açıp paylaşabilirsin.'))}>Dosyaları paylaş</button>
+        <>
+          <div className="dugmeler">
+            {platform() !== 'ios' && <button onClick={() => void dosyalariKaydet(hazir).then(() => setKaydedildi(true))}>Telefona kaydet</button>}
+            <button className={platform() === 'ios' ? undefined : 'ikincil'} onClick={() => dosyalariVer(hazir).catch(() => setHata('Dosyalar paylaşılamadı. Dosyaları tek tek açıp paylaşabilirsin.'))}>Dosyaları paylaş</button>
+          </div>
+          <p role="status">{kaydedildi ? 'Dosyalar telefonun İndirilenler klasöründe. Tarayıcı birden çok dosya için izin sorarsa izin ver.' : platform() === 'ios' ? 'Telefona kaydetmek için paylaş penceresinde “Dosyalar’a Kaydet”i seç.' : ''}</p>
+        </>
       ) : (
         <button disabled={ilerleme !== undefined} onClick={() => void hazirla()}>
           {ilerleme === undefined ? `${raporlar.length ? 'Dosyaları ve raporları' : 'Günün dosyalarını'} indir (${mb(toplam)})` : `İndiriliyor, ${ilerleme}/${adet}`}

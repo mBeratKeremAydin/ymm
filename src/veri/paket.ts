@@ -115,6 +115,11 @@ export async function dosyalariVer(dosyalar: File[]) {
     })
     return
   }
+  await dosyalariKaydet(dosyalar)
+}
+
+/** İndirilenler klasörüne kaydeder. iPhone'da bunu paylaşım penceresindeki "Dosyalar'a Kaydet" yapar. */
+export async function dosyalariKaydet(dosyalar: File[]) {
   for (const d of dosyalar) {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(d)
