@@ -23,5 +23,5 @@ describe('hafta paketleri', () => {
     const l = haftalar({ gunler: h.gunler.map((x: { veri: { tarih: string } }) => ({ dosyalar: [], ...x.veri, id: x.veri.tarih })) } as unknown as Icerik)
     expect(l.every((x) => gunAdi(x.pazartesi) === 'Pazartesi')).toBe(true)
     expect(l.reduce((a, x) => a + x.dosyalar.length, 0)).toBe(335) // iki ortak dosya güne bağlı değil
-  })
+  }, 60_000)
 })

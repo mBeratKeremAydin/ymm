@@ -30,6 +30,14 @@ export const paketleriSil = () => caches.delete(ALAN).catch(() => false)
 export const dosyaAdi = (gun: string, d: GunDosya) => `${gun} - ${d.no} ${d.ad}.pdf`
 
 /** Günün kendi dosyaları ve başka günden alınan konuların dosyaları. */
+/** Ders sırasında baştan sona işlenmeyen, gerekince bakılan dosyalar: kanun, eski sorular, kurs soruları, ek okuma. Promptlar da bu ayrımı kullanır. */
+const ARKADA = [3, 5, 6, 7]
+export function dosyaGruplari(g: Gun, dosyalar: GunDosya[]) {
+  const arkada = g.tur === 'konu' ? dosyalar.filter((d) => ARKADA.includes(d.no)) : []
+  if (!arkada.length) return [{ ad: '', dosyalar }]
+  return [{ ad: 'Bugün çalışılacak', dosyalar: dosyalar.filter((d) => !arkada.includes(d)) }, { ad: 'Gerekince bakılacak', dosyalar: arkada }]
+}
+
 export const paketler = (g: Gun) => [{ gun: g.id, dosyalar: g.dosyalar }, ...(g.ek_dosyalar ?? [])]
 
 export { adres as paketAdresi }

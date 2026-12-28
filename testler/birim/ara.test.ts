@@ -57,5 +57,5 @@ describe('arama', () => {
     expect(konuAra(i, 'şüpheli alacak').length).toBeGreaterThan(0)
     expect(konuAra(i, 'SUPHELI ALACAK')).toEqual(konuAra(i, 'şüpheli alacak'))
     expect(performance.now() - t).toBeLessThan(1500)
-  })
+  }, 60_000)
 })

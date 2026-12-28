@@ -154,3 +154,16 @@ test('telefonda dosyalar kaydedilir ya da paylaşılır', async ({ page }, bilgi
   await page.locator('#dosyalar').evaluate((e) => e.scrollIntoView())
   await page.screenshot({ path: 'test-results/kaydet-android.png' })
 })
+
+test('dosyalar çalışılacak ve gerekince bakılacak diye ayrılır', async ({ page }, bilgi) => {
+  const icerik = ornekIcerik()
+  const dosya = (no: number) => ({ no, ad: `Dosya ${no}`, sayfa: 3, boyut: 1000 })
+  icerik.gun[0]!.dosyalar = [1, 2, 3, 4, 5, 6, 7].map(dosya)
+  await ac(page, '2026-12-28T06:00:00Z', { icerik })
+  const bolum = page.getByRole('region', { name: 'Günün dosyaları' })
+  await expect(bolum.getByRole('heading', { level: 3 })).toHaveText(['Bugün çalışılacak', 'Gerekince bakılacak'])
+  await expect(bolum.locator('ul').first().locator('a > span')).toHaveText(['1. Dosya 1', '2. Dosya 2', '4. Dosya 4'])
+  await expect(bolum.locator('ul').last().locator('a > span')).toHaveText(['3. Dosya 3', '5. Dosya 5', '6. Dosya 6', '7. Dosya 7'])
+  await tasmaz(page)
+  await bolum.screenshot({ path: `test-results/gruplar-${bilgi.project.name}.png` })
+})

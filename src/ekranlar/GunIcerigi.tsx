@@ -3,7 +3,7 @@ import { platform } from '../veri/cihaz'
 import type { Gun } from '../veri/icerik'
 import { haftaPromptu, haftaTopla, raporAdi } from '../veri/hafta'
 import { useKayitlar } from '../veri/kayit'
-import { dosyalariKaydet, dosyalariVer, gunuHazirla, paketler, paylasilir, type EkRapor } from '../veri/paket'
+import { dosyaGruplari, dosyalariKaydet, dosyalariVer, gunuHazirla, paketler, paylasilir, type EkRapor } from '../veri/paket'
 import { kursSoruId, soruDurumu } from '../veri/soru'
 import { gunAy, saatYaz, soruAdi } from '../veri/takvim'
 import { dosyaYolu, raporYolu } from '../yol'
@@ -47,15 +47,20 @@ function Dosyalar({ gun, raporlar = [] }: { gun: Gun; raporlar?: (EkRapor & { bo
           {p.gun !== gun.id && (
             <h3>{gun.konular.filter((k) => k.kaynak === p.gun).map((k) => k.kod).join(', ')} için {gunAy(p.gun)} paketinden</h3>
           )}
-          <ul className="baglar dosyalar">
-            {p.dosyalar.map((d) => (
-              <li key={d.no}>
-                <a href={dosyaYolu(p.gun, d.no, 1, gun.id)}>
-                  <span>{d.no}. {d.ad}</span> <small>{d.sayfa} sayfa, {mb(d.boyut)}</small>
-                </a>
-              </li>
-            ))}
-          </ul>
+          {dosyaGruplari(gun, p.dosyalar).map((grup) => (
+            <Fragment key={grup.ad}>
+              {grup.ad && <h3>{grup.ad}</h3>}
+              <ul className="baglar dosyalar">
+                {grup.dosyalar.map((d) => (
+                  <li key={d.no}>
+                    <a href={dosyaYolu(p.gun, d.no, 1, gun.id)}>
+                      <span>{d.no}. {d.ad}</span> <small>{d.sayfa} sayfa, {mb(d.boyut)}</small>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Fragment>
+          ))}
         </Fragment>
       ))}
       {raporlar.length > 0 && (

@@ -26,9 +26,9 @@ export function promptUyarla(g: Gun): Gun {
     bas = degistir(bas, /^KONULAR\n(?:- .*\n)+/m, `KONULAR\n${g.konular.map(konuSatiri).join('\n')}\n`)
     const ek = (g.ek_dosyalar ?? []).map(({ gun, dosyalar }) => {
       const kod = g.konular.filter((k) => k.kaynak === gun).map((k) => k.kod).join(', ')
-      return `${kod} için başka günün paketinden: ${dosyalar.map((d) => d.ad).join(', ')} (adı ${gun} ile başlayan dosyalar)\n`
+      return `${kod} için başka günün paketinden: ${dosyalar.map((d) => d.ad).join(', ')} (adı ${gun} ile başlayan dosyalar, yukarıdaki sırayla kullan)\n`
     })
-    if (ek.length) bas = degistir(bas, /\n\nKURALLAR\n/, `\n${ek.join('')}\nKURALLAR\n`)
+    if (ek.length) bas = degistir(bas, /\n\nÖNCE BAŞLIKLARI ÇIKAR\n/, `\n${ek.join('')}\nÖNCE BAŞLIKLARI ÇIKAR\n`)
   }
   let son = g.gun_sonu_promptu
   son = degistir(son, /^TARİH: .*$/m, `TARİH: ${noktali(g.tarih)}`)

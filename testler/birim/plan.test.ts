@@ -11,7 +11,7 @@ const gun = (tarih: string, konular: object[], ek: object = {}) =>
     dosyalar: [{ no: 1, ad: 'Ön Bilgi' }, { no: 2, ad: 'Notlar' }, { no: 4, ad: 'Sorular' }],
     kaynaklar: konular.map((k) => ({ konu: (k as { kod: string }).kod, ad: 'x', dosya: 2, sayfa: 1 })),
     sorular: konular.map((k) => ({ id: 'A2026-1#1', konu: (k as { kod: string }).kod, dosya: 4, sayfa: 1 })),
-    gun_basi_promptu: 'TARİH: eski\nDERS: eski\nSAAT: eski\nKONULAR\n- eski\n- eski\n\nEKLEDİĞİM DOSYALAR\n1. Ön Bilgi\n\nKURALLAR\n- x',
+    gun_basi_promptu: 'TARİH: eski\nDERS: eski\nSAAT: eski\nKONULAR\n- eski\n- eski\n\nEKLEDİĞİM DOSYALAR\n1. Ön Bilgi\n\nÖNCE BAŞLIKLARI ÇIKAR\n- x\n\nKURALLAR\n- x',
     gun_sonu_promptu: `TARİH: eski\nDERS: eski\nKONULAR: eski\nDOSYA ADI: ${tarih} Rapor.pdf\n#RAPOR | ${tarih} | A`,
     ...ek,
   }) as unknown as Gun
@@ -51,7 +51,7 @@ describe('plan', () => {
     expect(g).toMatchObject({ ders: ['B', 'A'], konular: [{ kod: 'B1' }, { kod: 'A1', kaynak: '2026-12-28', net_saat: 2 }], ek_dosyalar: [{ gun: '2026-12-28', dosyalar: [{ no: 1 }, { no: 2 }, { no: 4 }] }] })
     expect(g.sorular[1]).toMatchObject({ konu: 'A1', gun: '2026-12-28' })
     expect(g.gun_basi_promptu).toContain('SAAT: 11.00-17.00, net çalışma 5 saat')
-    expect(g.gun_basi_promptu).toContain('A1 için başka günün paketinden: Ön Bilgi, Notlar, Sorular (adı 2026-12-28 ile başlayan dosyalar)\n\nKURALLAR')
+    expect(g.gun_basi_promptu).toContain('A1 için başka günün paketinden: Ön Bilgi, Notlar, Sorular (adı 2026-12-28 ile başlayan dosyalar, yukarıdaki sırayla kullan)\n\nÖNCE BAŞLIKLARI ÇIKAR')
   })
   it('geri alınan işlem sayılmaz, çakışma yaratan geri alma engellenir', () => {
     const a = is({ gun: { '2026-12-28': '2027-01-03' } }, 1)
