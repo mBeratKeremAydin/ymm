@@ -135,3 +135,19 @@ test('internet yokken yükleme kaybolmaz, yeniden denenir', async ({ browser, co
   await expect(ozet(page)).toContainText('✓ Çalışıldı')
   expect(ortak.raporlar.size).toBe(1)
 })
+
+test('cihazın saati geriyken süresi dolan oturum kendiliğinden yenilenir', async ({ browser, contextOptions }) => {
+  const ortak = ortakKur()
+  const { page, kayit } = await cihaz(browser, contextOptions, ortak)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: () => false }))
+  // Uygulama oturumu geçerli sanıyor, sunucu ise süresi doldu diyor.
+  kayit.dolmus = true
+  await yukle(page, 'duzgun')
+  await expect(page.getByText('Rapor 28 Aralık Pazartesi gününe yüklendi.')).toBeVisible()
+  expect(satir(ortak)).toHaveLength(1)
+  kayit.dolmus = true
+  await dugme(page, /Günün dosyalarını indir/).click()
+  await expect.poll(() => kayit.inen.length).toBe(2)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(kayit.yenileme).toBe(2)
+})

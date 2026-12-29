@@ -5,6 +5,7 @@ import { dosyaAdi, dosyaGetir, dosyalariVer, raporGetir } from '../veri/paket'
 import { pdfAc } from '../veri/pdf'
 import { raporlar } from '../veri/rapor'
 import { donusYolu } from '../yol'
+import { hataYazisi } from '../veri/oturum'
 import { useOrtam } from './ortak'
 
 interface Belge { pdf: PDFDocumentProxy; oranlar: number[]; dosya: File }
@@ -115,7 +116,7 @@ function Okuyucu({ baslik, dosyaAd, sayfaSayisi, getir, sayfa, donus }: { baslik
         if (iptal) void b.pdf.loadingTask.destroy()
         else setBelge(b)
       })
-      .catch(() => !iptal && setHata('Dosya açılamadı. İnternet bağlantını kontrol edip yeniden dene.'))
+      .catch((e: unknown) => !iptal && setHata(hataYazisi('Dosya açılamadı.', e)))
     return () => {
       iptal = true
       void acilan?.pdf.loadingTask.destroy()

@@ -16,7 +16,7 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
   const ortak = secenek.ortak ?? ortakKur()
   const KISI = KISILER[secenek.sira ?? 0]!.kullanici
   const icerik = secenek.icerik ?? ornekIcerik()
-  const kayit = { abone: null as Record<string, string> | null, deneme: 0, arama: 0, inen: [] as string[], raporlar: ortak.raporlar, kapali: false, icerik, ortak }
+  const kayit = { abone: null as Record<string, string> | null, deneme: 0, arama: 0, inen: [] as string[], raporlar: ortak.raporlar, kapali: false, dolmus: false, yenileme: 0, icerik, ortak }
   const jeton = ['{"alg":"none"}', JSON.stringify({ sub: KISI, role: 'authenticated', exp: 4102444800 }), 'x'].map((p) => Buffer.from(p).toString('base64url')).join('.')
   const user = { id: KISI, aud: 'authenticated', email: 'deneme@ornek.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
   // Gerçek sunucunun canlı bağlantısı gibi: kayıt değişince bağlı herkese gönderir.
@@ -41,9 +41,16 @@ export async function sahteSunucu(hedef: Page | BrowserContext, secenek: { uye?:
     if (kayit.kapali) return r.abort()
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
     if (yol.endsWith('/token')) {
+      if (new URL(r.request().url()).searchParams.get('grant_type') === 'refresh_token') {
+        kayit.yenileme++
+        kayit.dolmus = false
+        return ver(200, { access_token: `${jeton}${kayit.yenileme}`, refresh_token: 'z', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user })
+      }
       if (r.request().postDataJSON().password !== (await girisBilgisi('deneme1234')).password) return ver(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'x' })
       return ver(200, { access_token: jeton, refresh_token: 'y', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user })
     }
+    // Süresi dolan oturum: dosya sunucusu 400, veri sunucusu 401 verir.
+    if (kayit.dolmus) return yol.includes('/storage/') ? ver(400, { statusCode: '403', error: 'Unauthorized', message: '"exp" claim timestamp check failed' }) : ver(401, { code: 'PGRST303', message: 'JWT expired' })
     if (yol.endsWith('/uyeler')) return ver(200, secenek.uye === false ? [] : new URL(r.request().url()).searchParams.has('kullanici') ? [KISILER.find((k) => k.kullanici === KISI)] : KISILER)
     if (yol.endsWith('/kayit')) return ver(200, [...ortak.satir.values()])
     if (yol.endsWith('/kayit_yaz')) {

@@ -1,9 +1,27 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_ANAHTAR, SUPABASE_URL } from '../ayar'
 import { girisBilgisi } from './kullaniciAdi'
+import { saatliDepo, yenileyenFetch } from './oturum'
 
-export const vt = createClient(SUPABASE_URL || 'http://localhost', SUPABASE_ANAHTAR || 'yok', {
-  auth: { storageKey: 'ymm-oturum', detectSessionInUrl: false },
+const ANAHTAR = 'ymm-oturum'
+const jeton = () => {
+  try {
+    return (JSON.parse(localStorage.getItem(ANAHTAR) ?? 'null') as { access_token?: string } | null)?.access_token
+  } catch {
+    return undefined
+  }
+}
+const depo = () => {
+  try {
+    return saatliDepo(localStorage)
+  } catch {
+    return undefined
+  }
+}
+
+export const vt: SupabaseClient = createClient(SUPABASE_URL || 'http://localhost', SUPABASE_ANAHTAR || 'yok', {
+  auth: { storageKey: ANAHTAR, detectSessionInUrl: false, storage: depo() },
+  global: { fetch: yenileyenFetch(jeton, async () => (await vt.auth.refreshSession()).data.session?.access_token) },
 })
 
 export interface Uye {

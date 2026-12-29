@@ -82,18 +82,17 @@ function guneIsle(gun: Gun, r: RaporIcerigi, k: Kayitlar) {
   for (const a of anahtar) if (!yapildi(k, a)) kayitYaz(a, { t: true })
 }
 
-export async function raporYukle(h: Hazir, gun: Gun, kim: string, k: Kayitlar): Promise<boolean> {
+export async function raporYukle(h: Hazir, gun: Gun, kim: string, k: Kayitlar): Promise<void> {
   const { error } = await vt.storage.from('raporlar').upload(`${gun.id}/${h.id}.pdf`, h.dosya, { contentType: 'application/pdf' })
   // Aynı dosya daha önce yüklendiyse yeniden göndermek gerekmez.
-  if (error && !/exists|duplicate/i.test(error.message)) return false
+  if (error && !/exists|duplicate/i.test(error.message)) throw error
   await raporSakla(gun.id, h.id, h.dosya)
   const { okunamayan, tarih: _, ...icerik } = h.okunan
   // Elle düzeltilmiş bilgiler, aynı dosya yeniden yüklenince silinmesin.
-  if (raporlar(k, gun.id).some((r) => r.id === h.id && r.elle)) return true
+  if (raporlar(k, gun.id).some((r) => r.id === h.id && r.elle)) return
   const kisa = kirp(icerik)
   kayitYaz(`rapor:${gun.id}:${h.id}`, { ...kisa, ad: h.dosya.name.slice(0, 120), sayfa: h.sayfa, boyut: h.dosya.size, an: Date.now(), kim, okunamayan: okunamayan.length + adet(icerik) - adet(kisa) })
   guneIsle(gun, icerik, k)
-  return true
 }
 
 const { stringify } = JSON

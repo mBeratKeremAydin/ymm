@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Gun } from '../veri/icerik'
+import { hataYazisi } from '../veri/oturum'
 import { mesgul } from '../veri/guncelle'
 import { useKayitlar } from '../veri/kayit'
 import { gunUyar, raporDuzelt, raporHazirla, raporKaldir, raporlar, raporYukle, SINIR, type Hazir, type Rapor } from '../veri/rapor'
@@ -24,12 +25,12 @@ export function RaporYukle({ gun }: { gun: Gun }) {
     setHal('yukleniyor')
     setHata('')
     const birak = mesgul('rapor')
-    const oldu = await raporYukle(h, hedef, uye.kullanici, k).catch(() => false)
+    const sorun = await raporYukle(h, hedef, uye.kullanici, k).then(() => undefined, (e: unknown) => hataYazisi('Rapor yüklenemedi.', e))
     birak()
     setHal('')
-    if (!oldu) {
+    if (sorun) {
       setHazir(h)
-      return setHata('Rapor yüklenemedi. İnternet bağlantını kontrol edip yeniden dene.')
+      return setHata(sorun)
     }
     setHazir(undefined)
     setBitti({ gun: hedef.id, tarih: hedef.tarih, bos: bosMu(h.okunan) })

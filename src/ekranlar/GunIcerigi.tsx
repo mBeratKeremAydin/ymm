@@ -4,6 +4,7 @@ import type { Gun } from '../veri/icerik'
 import { haftaPromptu, haftaTopla, raporAdi } from '../veri/hafta'
 import { useKayitlar } from '../veri/kayit'
 import { dosyaGruplari, dosyalariKaydet, dosyalariVer, gunuHazirla, paketler, paylasilir, type EkRapor } from '../veri/paket'
+import { hataYazisi } from '../veri/oturum'
 import { kursSoruId, soruDurumu } from '../veri/soru'
 import { gunAy, saatYaz, soruAdi } from '../veri/takvim'
 import { dosyaYolu, raporYolu } from '../yol'
@@ -30,8 +31,8 @@ function Dosyalar({ gun, raporlar = [] }: { gun: Gun; raporlar?: (EkRapor & { bo
       // Paylaşım penceresi taze bir dokunuş ister, bu yüzden telefonda ikinci düğme çıkar.
       if (paylasilir(d)) setHazir(d)
       else await dosyalariVer(d)
-    } catch {
-      setHata('Dosyalar indirilemedi. İnternet bağlantını kontrol edip yeniden dene.')
+    } catch (e) {
+      setHata(hataYazisi('Dosyalar indirilemedi.', e))
     }
     setIlerleme(undefined)
   }
