@@ -32,6 +32,21 @@ devamı alt satırda
     expect(r.zor).toEqual([{ kod: 'B10', anlasildi: 'hayir', nokta: 'İlk yarısı burada devamı alt satırda' }])
     expect(r.okunamayan).toEqual([])
   })
+  it('tek paragrafta yan yana yazılan satırlar', () => {
+    const r = coz(`8. KAYIT SATIRLARI
+#RAPOR | 2026-12-28 | A #KONU | A1 | çalışıldı #KONU | A2 | kısmen #SORU | 2026/1
+Soru 1 (C-3) | A1 | doğru #SORU | 2025/3 Soru 1 | A1 | yanlış #TEKRAR | A1 | Birinci madde
+sayılmayan haller (md. 3–6). #TEKRAR |
+A2 | Sınır (md. 9/9). • #ZOR | A2 | hayır | Zor nokta #TEKRAR
+| B10 | Son madde
+28.12.2026 Pazartesi — Uydurma Ders Gün Sonu Raporu
+Page 4 of 4`)
+    expect(r).toEqual({
+      tarih: '2026-12-28', konu: [{ kod: 'A1', durum: 'calisildi' }, { kod: 'A2', durum: 'kismen' }], zor: [{ kod: 'A2', anlasildi: 'hayir', nokta: 'Zor nokta' }],
+      soru: [{ soru: '2026/1 Soru 1 (C-3)', kod: 'A1', sonuc: 'dogru' }, { soru: '2025/3 Soru 1', kod: 'A1', sonuc: 'yanlis' }],
+      tekrar: [{ kod: 'A1', madde: 'Birinci madde sayılmayan haller (md. 3–6).' }, { kod: 'A2', madde: 'Sınır (md. 9/9). •' }, { kod: 'B10', madde: 'Son madde' }], okunamayan: [],
+    })
+  })
   it('doldurulmamış kalıp ve bilinmeyen kod bilgi sayılmaz, okunamadı diye görünür', () => {
     const r = coz(`#KONU | [konu kodu] | [çalışıldı / kısmen / çalışılmadı]
 #KONU | A1 | [çalışıldı / kısmen / çalışılmadı]

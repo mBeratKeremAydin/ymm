@@ -24,7 +24,12 @@ const HARF: Record<string, string> = { ı: 'i', ş: 's', ğ: 'g', ü: 'u', ö: '
 export const sadelestir = (s: string) => s.normalize('NFKC').toLocaleLowerCase('tr').replace(/[ışğüöçâîû]/g, (h) => HARF[h]!).replace(/[^a-z0-9]/g, '')
 
 const BAS = /^[\s•*\-–]*#?\s*(RAPOR|KONU|ZOR|SORU|TEKRAR)\s*[|｜¦]/
-const SAYFA_NO = /^(sayfa\s*)?\d+(\s*[/\-|]\s*\d+)?$/i
+// Gemini satırları bazen alt alta değil, tek paragraf hâlinde yan yana yazar.
+const ARADA = /(?=#\s*(?:RAPOR|KONU|ZOR|SORU|TEKRAR)\s*[|｜¦])/
+const YARIM = /#\s*(?:RAPOR|KONU|ZOR|SORU|TEKRAR)$/
+const SAYFA_NO = /^((sayfa|page)\s*)?\d+(\s*([/\-|]|of)\s*\d+)?$/i
+/** Her sayfanın altında yinelenen rapor adı */
+const ALT_YAZI = /^\d.{0,120}Gün Sonu Raporu$/i
 // Türkçe harfi olmayan yazı tipinde ı, ş, ğ düşer ya da başka harfe döner; kalıplar o harfleri serbest bırakır.
 const DURUM: [RegExp, KonuDurum][] = [[/^(bugun)?cal.{0,3}lmad.?$/, 'calisilmadi'], [/^k.?smen(cal.{0,3}ld.?)?$/, 'kismen'], [/^cal.{0,3}ld.?$/, 'calisildi']]
 const ANLASILDI: [RegExp, Anlasildi][] = [[/^evet$/, 'evet'], [/^k.?smen$/, 'kismen'], [/^hay.?r$/, 'hayir']]
@@ -47,11 +52,19 @@ export function raporCoz(satirlar: string[], kodVar: (kod: string) => boolean, d
   const r: OkunanRapor = { ...bosRapor(), okunamayan: [] }
   // Uzun satır PDF'te alt satıra kırılır; sonraki kayıt satırına kadar olan metin ona aittir.
   const kayit: string[] = []
+  let yarim = ''
   for (const ham of satirlar) {
-    const s = ham.normalize('NFKC').replace(/\\\|/g, '|').replace(/\s+/g, ' ').trim()
-    if (!s || SAYFA_NO.test(s)) continue
-    if (BAS.test(s)) kayit.push(s)
-    else if (kayit.length) kayit[kayit.length - 1] += ` ${s}`
+    const satir = ham.normalize('NFKC').replace(/\\\|/g, '|').replace(/\s+/g, ' ').trim()
+    if (!satir || SAYFA_NO.test(satir) || ALT_YAZI.test(satir)) continue
+    let butun = `${yarim} ${satir}`.trim()
+    // "#KONU" satır sonunda kalıp geri kalanı alta inmiş olabilir.
+    yarim = YARIM.exec(butun)?.[0] ?? ''
+    if (yarim) butun = butun.slice(0, -yarim.length)
+    for (const s of butun.split(ARADA).map((x) => x.trim())) {
+      if (!s) continue
+      if (BAS.test(s)) kayit.push(s)
+      else if (kayit.length) kayit[kayit.length - 1] += ` ${s}`
+    }
   }
   const kodBul = (s = '') => {
     const kod = s.replace(/[[\]\s]/g, '').toLocaleUpperCase('en')
